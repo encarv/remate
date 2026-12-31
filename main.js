@@ -89,11 +89,6 @@ trail.frustumCulled = false;
 scene.add(trail);
 const past = [], m4 = new THREE.Matrix4();
 const ballShadow = disc(0, 0.15, 0x000000, 0.45);
-const drop = new THREE.Mesh( // a line from the ball to the floor, to read where it is over the court
-  new THREE.CylinderGeometry(0.012, 0.012, 1, 6),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }),
-);
-scene.add(drop);
 const youRing = disc(0.42, 0.52, 0xffe14a, 0.95); // under the player you control
 const youArrow = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 4), new THREE.MeshBasicMaterial({ color: 0xffe14a }));
 youArrow.rotation.x = Math.PI;
@@ -508,8 +503,6 @@ function sync(now, dt) {
   burst.material.opacity = 1 - spread;
   ballShadow.position.set(b.x, 0.03, b.z);
   ballShadow.scale.setScalar(1 + b.y * 0.12);
-  drop.position.set(b.x, b.y / 2, b.z);
-  drop.scale.y = b.y;
   let ripe = false, tint = null;
 
   const you = auto ? null : g.players[g.control];
