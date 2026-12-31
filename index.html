@@ -66,11 +66,11 @@
   #grade span { font-size:14px; font-weight:600; color:#fff; }
   #msg.huge { font-size:clamp(48px,9vw,120px); top:22%; letter-spacing:2px; }
   #wipe { position:fixed; inset:-10% -60%; z-index:4; pointer-events:none; transform:translateX(-120%) skewX(-18deg);
-    background:linear-gradient(90deg, #ffc23d 0 3%, #7d1fb8 3% 12%, #101e2b 12% 88%, #7d1fb8 88% 97%, #ffc23d 97%); }
+    background:linear-gradient(90deg, #ffffff 0 3%, #d8102e 3% 12%, #101e2b 12% 88%, #d8102e 88% 97%, #ffffff 97%); }
   #wipe.go { animation:wipe .5s linear; }
   @keyframes wipe { to { transform:translateX(120%) skewX(-18deg); } }
   .replay :is(#next, #msg, .opt, #grade) { display:none; }
-  .replay #score::after { content:'REPLAY'; position:absolute; top:calc(100% + 8px); left:0; padding:5px 10px; background:#7d1fb8; font-size:12px; font-weight:700; letter-spacing:2px; }
+  .replay #score::after { content:'REPLAY'; position:absolute; top:calc(100% + 8px); left:0; padding:5px 10px; background:#d8102e; font-size:12px; font-weight:700; letter-spacing:2px; }
   .home :is(#score, #next, #msg, .opt, #grade, #pauseButton, #channel) { display:none; }
   #phone { display:none; position:fixed; left:0; right:0; bottom:calc(3vh + env(safe-area-inset-bottom)); text-align:center; font-size:17px; font-weight:700; text-shadow:0 1px 6px #000; }
   .phone #phone { display:block; }
