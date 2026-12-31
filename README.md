@@ -18,15 +18,11 @@ The game is not finished. I am building it in public, so expect rough edges and 
 
 A spike is one press, as the arrow on the floor turns green: on time it is hard, early or late it is soft. As the setter waits for the ball, L1 and R1 together send your centre up for a quick one, R1 the player behind the setter, L1 the one in between. R2 is the piston: the centre jumps, and the player on 2 attacks from right behind him, like a pipe but from the front row. Wait for the referee's whistle to serve. A serve is held, and let go on red. Hold it too long and you lose the serve. On defence L1 and R1 pick your blocker, once more brings the middle to help, and both together is a triple block. They jump when you do.
 
-On a keyboard, the game shows you the keys instead. The buttons follow the play:
+## Or play on the keyboard
 
-| | ✕ Space | □ J | △ K | ○ L | L1 R | R1 F | R2 G |
-|---|---|---|---|---|---|---|---|
-| Serve | safe | float | jump | | | | |
-| Pass | pass | | | straight over the net | | | |
-| Set | medium | medium | short | high | call the wing across | call the player behind you | piston, behind the middle |
-| Attack | hard | placed | tip | | | | |
-| Block | jump | | | | blocker on the left | blocker on the right | |
+![What each key does](docs/keyboard.svg)
+
+The game shows you the keys as soon as you touch one. It reads where a key sits, so on a French keyboard you run with ZQSD.
 
 ## While you are there
 
