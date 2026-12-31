@@ -28,7 +28,7 @@ export function facing(a, g, vx, vz) {
   // Between points everyone looks where he walks, the server too on his way to the line. Nobody walks backwards.
   const placed = g.state === 'serve' && (g.toss || (p === serverOf(g) && Math.abs(p.z) > 11.6));
   if ((g.state === 'point' || g.state === 'serve') && !placed && speed > 0.5) want = Math.atan2(vx, vz);
-  if (g.state === 'point' && p.team === g.party.team && speed <= 0.5) { // together, they face each other, and on a great one the one who scored faces the camera
+  if ((g.state === 'point' || g.state === 'over') && p.team === g.party.team && speed <= 0.5) { // together, they face each other, and on a great one the one who scored faces the camera
     const [x, z] = g.party.big && p === g.scorer ? partyEye(g) : [g.party.x, g.party.z];
     want = Math.atan2(x - p.x, z - p.z);
   }
