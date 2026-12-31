@@ -1,9 +1,9 @@
 // What a player wears, the touch he just made, and which way he turns. The bodies are in real.js.
 import { serverOf } from './sim.js';
 
-export const KIT = [{ jersey: 0x1560e0, shorts: 0x0b1a3a, trim: 0xffffff }, { jersey: 0x7d1fb8, shorts: 0x1d0a2b, trim: 0xffc23d }];
+export const KIT = [{ jersey: 0x1560e0, shorts: 0x0b1a3a, trim: 0xffffff }, { jersey: 0xd8102e, shorts: 0x0c3fae, trim: 0xffffff }];
 export const NUMBER = [1, 7, 12, 9, 4, 15, 18]; // setter, outside, middle, opposite, outside, middle, libero
-export const LIBERO = [{ jersey: 0xffa41c, trim: 0x1560e0 }, { jersey: 0xf2f2f2, trim: 0x7d1fb8 }]; // another colour, as the rules ask
+export const LIBERO = [{ jersey: 0xffa41c, trim: 0x1560e0 }, { jersey: 0xf2f2f2, trim: 0xd8102e }]; // another colour, as the rules ask
 
 // A touch happened: play its follow-through.
 export function act(a, name, time) { a.act = name; a.actAt = time; }
