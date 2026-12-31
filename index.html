@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Remate is a 6v6 indoor volleyball game you play in the browser, with a controller or a keyboard.">
+<title>Remate Volleyball</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14202e; font-family: "Avenir Next", "Helvetica Neue", sans-serif; color: #fff; }
+  canvas { display: block; }
+  #score { position:fixed; font-variant-numeric:tabular-nums; }
+  #score b { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 104px; font-size: 14px; }
+  #score s { text-decoration: none; padding: 1px 7px; border-radius: 4px; background: #0005; }
+  #score u { position: absolute; top: 42px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 4px; background: #ffc23d; color: #14202e; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  #score i { display:grid; place-items:center; }
+  .opt { position: fixed; transform: translate(-50%, -100%); padding: 3px 10px; border-radius: 6px; background: #ffc23d; color: #14202e; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .opt:empty { display: none; }
+  .opt:not(.on) { background: #101e2bcc; color: #fff; }
+  .opt.on { z-index: 1; }
+  #next.bad:not(:empty) { background: #ff4b3a; color: #fff; }
+  #msg { position: fixed; top: 22%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 800; text-shadow: 0 2px 8px #0008; transition: opacity .25s; }
+  #next { position:fixed; text-align:center; pointer-events:none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  #pauseButton { position: fixed; top: 14px; right: 16px; width: 38px; height: 38px; border-radius: 6px; background: #0a0f18e0; font-weight: 800; }
+  #pause, #over { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: #05080ed0; z-index: 5; }
+  #pause[hidden], #over[hidden] { display: none; }
+  #pause h1, #over h1 { margin: 0; font-size: 40px; }
+  #resume, #again { padding: 10px 26px; border-radius: 8px; background: #1560e0; font-size: 17px; font-weight: 700; }
+  #score {
+    top: 3vh; left: 2.4vw; transform:none; display:grid; grid-template-columns: 114px 42px;
+    height:auto; gap:1px; border-radius:0; background:#34404a; box-shadow:0 3px 14px #08162638;
+  }
+  #score b { justify-content:space-between; padding-left:10px; min-width:0; gap:0;
+    background:#101e2b; border-radius:0; border-left:4px solid; font-size:12px; letter-spacing:1px; }
+  #score span { color:#f8da66; font-size:9px; }
+  #score s { background:#203243; padding:6px 9px; border-radius:0; color:#d5e0ea; }
+  #score i { min-width:0; background:#f7f8f6; color:#101e2b; font: bold 20px/30px "Helvetica Neue",sans-serif; }
+  #score u { top:100%; width:100%; padding:4px 0; border-radius:0; text-align:center; }
+  #pauseButton { top:3vh; right:2.4vw; background:#101e2bcc; border-radius:2px; font-size:14px; }
+  #next:not(:empty) {
+    position:fixed; left:50%; top:3vh; transform:translateX(-50%);
+    background:#101e2be8; padding:9px 16px; border-radius:2px; font-size:clamp(11px,1.3vw,15px);
+    font-weight:600; white-space:pre-wrap; width:max-content; max-width:min(85vw,calc(92vw - 350px)); text-align:center;
+  }
+  .opt { border-radius:2px; font-size:12px; }
+  #msg { font-size:clamp(18px,2.1vw,30px); top:12%; }
+  #pause { background:#08131eee; overflow:auto; align-content:safe center; padding:20px; }
+  #pause button { background:#ffdf80; color:#101e2b; border-radius:2px; }
+  #channel { position:fixed; right:2.4vw; bottom:3vh; width:clamp(90px,8.4vw,150px); pointer-events:none; filter:drop-shadow(0 1px 3px #000a); }
+  @media (max-width: 880px) {
+    #channel { bottom:auto; top:calc(3vh + 48px); }
+    #next:not(:empty) { top:auto; bottom:3vh; max-width:85vw; }
+  }
+  #score { grid-template-columns:auto 42px; }
+  #score b { text-transform:uppercase; gap:8px; padding-right:0; }
+  #score b img { width:21px; height:14px; }
+  #score span { flex:1; min-width:9px; text-align:right; }
+  #next:not(:empty) { max-width:min(85vw,calc(92vw - 430px)); }
+  #grade { position:fixed; transform:translate(-50%,-100%); display:grid; justify-items:center; opacity:0; transition:opacity .2s; font-size:20px; font-weight:800; padding:5px 12px 6px; background:#101e2be0; white-space:nowrap; pointer-events:none; }
+  #grade span { font-size:14px; font-weight:600; color:#fff; }
+  #msg.huge { font-size:clamp(48px,9vw,120px); top:22%; letter-spacing:2px; }
+  #wipe { position:fixed; inset:-10% -60%; z-index:4; pointer-events:none; transform:translateX(-120%) skewX(-18deg);
+    background:linear-gradient(90deg, #ffc23d 0 3%, #7d1fb8 3% 12%, #101e2b 12% 88%, #7d1fb8 88% 97%, #ffc23d 97%); }
+  #wipe.go { animation:wipe .5s linear; }
+  @keyframes wipe { to { transform:translateX(120%) skewX(-18deg); } }
+  .replay :is(#next, #msg, .opt, #grade) { display:none; }
+  .replay #score::after { content:'REPLAY'; position:absolute; top:calc(100% + 8px); left:0; padding:5px 10px; background:#7d1fb8; font-size:12px; font-weight:700; letter-spacing:2px; }
+  .home :is(#score, #next, #msg, .opt, #grade, #pauseButton, #channel) { display:none; }
+  #phone { display:none; position:fixed; left:0; right:0; bottom:calc(3vh + env(safe-area-inset-bottom)); text-align:center; font-size:17px; font-weight:700; text-shadow:0 1px 6px #000; }
+  .phone #phone { display:block; }
+  .phone :is(#pauseButton, #next) { display:none; }
+  .panel[hidden] { display:none !important; }
+  .panel button:focus { outline:3px solid #fff; outline-offset:3px; }
+  #title, #modes, #side, #howto { position:fixed; inset:0; z-index:5; display:grid; justify-items:center; align-content:center; gap:3.2vh; padding:20px; box-sizing:border-box; overflow:auto;
+    background:radial-gradient(ellipse at center, #08131e66, #08131ee0 78%); }
+  #title .logo { height:min(62vh,82vw); }
+  .panel .small { height:min(26vh,40vw); }
+  #start { padding:12px 34px; border-radius:2px; background:#ffdf80; color:#101e2b; font-size:clamp(17px,2vw,24px); font-weight:700; }
+  .panel p { margin:0; font-size:13px; color:#c6d3de; }
+  .panel h2 { margin:0; font-size:clamp(20px,2.4vw,30px); }
+  #modes nav { display:grid; gap:10px; width:min(420px,86vw); }
+  #modes nav button { display:flex; justify-content:space-between; align-items:center; padding:16px 22px; border-radius:2px; background:#101e2be8; font-size:21px; font-weight:700; }
+  #modes nav button:focus { background:#ffdf80; color:#101e2b; outline:none; }
+  #modes nav button:disabled { color:#93a3b2; cursor:default; }
+  #modes nav small { font-size:13px; font-weight:600; }
+  #sides { display:flex; gap:18px; }
+  #sides button { display:grid; justify-items:center; align-content:start; gap:1.4vh; width:min(270px,43vw); padding:2.4vh 14px; box-sizing:border-box; border-radius:2px; background:#101e2be8; }
+  #sides button:focus { background:var(--kit); outline-offset:0; }
+  #sides small { font-size:14px; font-weight:600; }
+  #sides .crest { height:min(27vh,34vw); }
+  #sides strong { font-size:clamp(20px,2.5vw,30px); }
+  #sides span { display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px; }
+  #sides span img { width:24px; }
+  .row { display:flex; gap:12px; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(520px,94vw),1fr)); gap:14px; width:min(1240px,94vw); }
+  .controls svg { width:100%; background:#101e2b; font-family:inherit; }
+  .controls .keys { grid-column:1/-1; text-align:center; font-size:15px; color:#fff; }
+  .onpad .key { display:none; }
+  #howto { background:#08131eee; }
+  #pause .row .quiet, #over .quiet, #howto .quiet { padding:10px 26px; border-radius:2px; background:#ffffff1f; color:#fff; font-size:17px; font-weight:700; }
+</style>
+<script>
+// A download that fails would leave the button on "Loading" for good. Plain, since the modules are what may be missing.
+for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) => {
+  const start = document.getElementById('start');
+  if (start?.disabled && (e.target === window || e.target.tagName === 'SCRIPT')) start.textContent = 'Could not load, reload the page';
+}, true);
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="home">
+<div id="title" class="panel">
+  <img class="logo" src="logos/remate.svg" alt="Remate, 6v6 indoor volleyball">
+  <button id="start" data-open="modes" disabled>Loading</button>
+</div>
+<div id="modes" class="panel" hidden>
+  <img class="small" src="logos/remate.svg" alt="">
+  <nav>
+    <button data-open="side">Exhibition</button>
+    <button data-open="howto">Controls</button>
+    <button disabled>Story mode <small>Coming soon</small></button>
+  </nav>
+  <p class="keys">✕ choose  ·  ○ back</p>
+  <i hidden data-back data-open="title"></i>
+</div>
+<div id="howto" class="panel" hidden>
+  <h2>Controls</h2>
+  <div class="controls"></div>
+  <button class="quiet" data-back data-open="modes">Back</button>
+</div>
+<div id="side" class="panel" hidden>
+  <h2>Choose your side</h2>
+  <div id="sides"></div>
+  <p class="keys">✕ play  ·  ○ back</p>
+  <i hidden data-back data-open="modes"></i>
+</div>
+<div id="phone">Play it on a computer</div>
+<div id="score"></div>
+<div id="next"></div>
+<div id="msg"></div>
+<div id="grade"></div>
+<div id="wipe"></div>
+<div class="opt" data-play="left"></div><div class="opt" data-play="mid"></div><div class="opt" data-play="cross"></div><div class="opt" data-play="right"></div><div class="opt" data-play="pipe"></div>
+<button id="pauseButton" aria-label="Pause">II</button>
+<img id="channel" src="logos/channel.svg" alt="">
+<div id="pause" class="panel" hidden>
+  <h1>Paused</h1>
+  <div class="row"><button id="resume" data-back>Resume</button><button class="quiet" data-home>Home screen</button></div>
+  <div class="controls"></div>
+</div>
+<div id="over" class="panel" hidden>
+  <h1 id="overTitle"></h1>
+  <div id="overScore"></div>
+  <div class="row"><button id="again">Play again</button><button class="quiet" data-home data-back>Home screen</button></div>
+  <p class="keys">✕ choose  ·  ○ home screen</p>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif">
+<rect width="1000" height="520" rx="18" fill="#101e2b"/>
+<g fill="#2a3d50"><rect x="330" y="118" width="86" height="40" rx="14"/><rect x="584" y="118" width="86" height="40" rx="14"/></g>
+<path d="M352 142h296c52 0 78 34 92 92l28 128c12 58-50 84-84 38l-48-66H364l-48 66c-34 46-96 20-84-38l28-128c14-58 40-92 92-92z" fill="#f4f4f0"/>
+<circle cx="424" cy="296" r="36" fill="#101e2b"/><circle cx="424" cy="296" r="23" fill="#50aaff"/>
+<circle cx="576" cy="296" r="36" fill="#cfd6dc"/>
+<g fill="#cfd6dc"><rect x="334" y="188" width="24" height="72" rx="5"/><rect x="310" y="212" width="72" height="24" rx="5"/></g>
+<rect x="556" y="176" width="14" height="26" rx="7" fill="#101e2b"/>
+<g fill="#101e2b"><circle cx="654" cy="184" r="19"/><circle cx="654" cy="264" r="19"/><circle cx="614" cy="224" r="19"/><circle cx="694" cy="224" r="19"/></g>
+<g fill="none" stroke-width="3.5" stroke-linejoin="round"><path d="M654 174l9 16h-18z" stroke="#3dd6a3"/><path d="M646 256l16 16m0-16l-16 16" stroke="#7fb2ff"/><rect x="606" y="216" width="16" height="16" stroke="#ff8ac0"/><circle cx="694" cy="224" r="8.5" stroke="#ff6a5a"/></g>
+<g fill="none" stroke="#ffc23d" stroke-width="2"><path d="M330 138H190V92"/><path d="M670 138h80V92"/><path d="M400 324L330 440H250"/><path d="M563 176V74h-63"/><path d="M673 180l40-34h77"/><path d="M713 224h77" /><path d="M672 270l40 34h78"/><path d="M614 243v177h176"/></g>
+<g fill="#fff" font-size="19" font-weight="700"><text x="190" y="60" text-anchor="middle">L1: 4 in between</text><text x="750" y="60" text-anchor="middle">R1: 2 behind, both: centre, R2: piston</text><text x="490" y="80" text-anchor="end">Options: the guide</text>
+<text x="240" y="446" text-anchor="end">Stick: run and aim</text><text x="800" y="150">Tip it over them</text><text x="800" y="230">Set it high</text><text x="800" y="310">Hit it hard</text><text x="800" y="426">Place it</text></g>
+<g fill="#9fb2c3" font-size="15" font-weight="600"><text x="190" y="82" text-anchor="middle">R on a keyboard</text><text x="750" y="82" text-anchor="middle">F on a keyboard</text><text x="490" y="100" text-anchor="end">P or H</text><text x="240" y="468" text-anchor="end">WASD or arrows</text><text x="800" y="170">K</text><text x="800" y="250">L</text><text x="800" y="329">Space</text><text x="800" y="445">J</text></g>
+</svg>
