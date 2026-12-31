@@ -26,7 +26,7 @@ function stamp(texture, file, cx, cy, w, h, stretch = 1, ink = null) {
     texture.image.getContext('2d').drawImage(c, cx - c.width / 2, cy - c.height / 2);
     texture.needsUpdate = true;
   };
-  pic.src = './logos/' + file;
+  pic.src = './assets/logos/' + file;
 }
 
 function canvasTexture(w, h, draw) {
@@ -253,7 +253,7 @@ export function buildGym(scene, renderer) {
   const silk = new THREE.PlaneGeometry(4.8, 3.2, 24, 1), still = silk.attributes.position.array.slice();
   silk.setAttribute('color', new THREE.BufferAttribute(new Float32Array(still.length), 3));
   TEAMS.forEach(({ flag }, i) => {
-    const map = new THREE.TextureLoader().load('./logos/' + flag);
+    const map = new THREE.TextureLoader().load('./assets/logos/' + flag);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     const cloth = new THREE.Mesh(silk, new THREE.MeshBasicMaterial({ map, vertexColors: true, fog: false }));
@@ -272,7 +272,7 @@ export function buildGym(scene, renderer) {
     position.needsUpdate = color.needsUpdate = true;
   };
   const crest = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({
-    map: new THREE.TextureLoader().load('./logos/' + TEAMS[HOST].crest), transparent: true, color: 0xb0b0b0, fog: false,
+    map: new THREE.TextureLoader().load('./assets/logos/' + TEAMS[HOST].crest), transparent: true, color: 0xb0b0b0, fog: false,
   }));
   crest.material.map.colorSpace = THREE.SRGBColorSpace;
   crest.position.set(19.4, 7.4, -25);
@@ -479,7 +479,7 @@ export function buildGym(scene, renderer) {
       man.towel.position.lerpVectors(...man.towel.fists, swing);
     }
   };
-  const fill = () => { crowd.load(); new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('./models/bench.glb', ({ scene: figures }) => {
+  const fill = () => { crowd.load(); new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('./assets/models/bench.glb', ({ scene: figures }) => {
     figures.updateMatrixWorld(true);
     const dress = (who, wear) => { // one figure in his colours, with his other poses
       const parts = [];

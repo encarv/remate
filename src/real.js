@@ -1,4 +1,4 @@
-// The realistic players in the game. Their moves are clips from models/player-real.glb, played on the clock of the ball,
+// The realistic players in the game. Their moves are clips from assets/models/player-real.glb, played on the clock of the ball,
 // and what no clip can hold is added here: which move, the blend between two, hands and eyes on the ball, breath.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -189,7 +189,7 @@ export function wear(athletes, home) {
 }
 
 export async function loadPlayers(scene, people) {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./models/player-real.glb');
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/models/player-real.glb');
   gltf.scene.updateMatrixWorld(true);
   const headRest = gltf.scene.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion()).invert();
   bake(gltf);

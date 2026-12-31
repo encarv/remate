@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {createGame,step,launchArc,assign} from './sim.js'
+import {createGame,step,launchArc,assign} from '../src/sim.js'
 
 function trial(serve, lead, quick = false, button = 'x', depth = 0) {
   const g = createGame({seed: 3})

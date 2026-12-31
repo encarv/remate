@@ -43,10 +43,10 @@ You need Python 3, or any other small web server, and a connection.
 python3 -m http.server 8765
 ```
 
-Then open http://127.0.0.1:8765/. Add `?auto` to the address to watch the computer play both sides. `node test.mjs` checks the rules.
+Then open http://127.0.0.1:8765/. Add `?auto` to the address to watch the computer play both sides. `node tests/rules.test.mjs` checks the rules.
 
 ## Licence and credits
 
 The code is under the [MIT licence](LICENSE), so you can use it, change it and share it if you keep the notice.
 
-[Three.js](https://threejs.org) draws it (MIT licence). The bodies and clothes are from [MakeHuman](https://static.makehumancommunity.org/) and the sounds are [listed here](sounds/CREDITS.md), all CC0. Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+[Three.js](https://threejs.org) draws it (MIT licence). The bodies and clothes are from [MakeHuman](https://static.makehumancommunity.org/) and the sounds are [listed here](assets/sounds/CREDITS.md), all CC0. Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

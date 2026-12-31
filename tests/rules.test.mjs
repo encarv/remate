@@ -1,6 +1,6 @@
-// Run with: node test.mjs, in this folder
+// Run with: node tests/rules.test.mjs
 import assert from 'node:assert/strict';
-import { verdict, blockPlace, chance, createGame, step, launchArc, assign, serverOf, setterOf, formation, shotTarget, isOut, startOf, serveHead, serveTarget, JUMP_LEAD } from './sim.js';
+import { verdict, blockPlace, chance, createGame, step, launchArc, assign, serverOf, setterOf, formation, shotTarget, isOut, startOf, serveHead, serveTarget, JUMP_LEAD } from '../src/sim.js';
 
 const H = 1 / 120;
 // The page starts the next match, so a check that plays past the end of one does it too.

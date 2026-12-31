@@ -1,6 +1,6 @@
-// Which points are great ones, the ones the hall goes wild for. Run: node sound.test.mjs, in this folder
+// Which points are great ones, the ones the hall goes wild for. Run: node tests/sound.test.mjs
 import assert from 'node:assert';
-import { judge, potsFor } from './sound.js';
+import { judge, potsFor } from '../src/sound.js';
 
 const g = (a = 3, b = 2, sets = [0, 0]) => ({ score: [a, b], sets });
 const rally = (events, state = g()) => { events.forEach((e) => judge(e, state)); return events.at(-1).big; };

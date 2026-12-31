@@ -1,4 +1,4 @@
-// The people in the stands. Ten bodies from models/fans.glb, a few hundred triangles each, drawn many times. The shape of each one is his own:
+// The people in the stands. Ten bodies from assets/models/fans.glb, a few hundred triangles each, drawn many times. The shape of each one is his own:
 // how much of every pose of the model he is in, so that he can sit, turn his head to the ball, clap, get up or film, and pass from one to the next.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -67,7 +67,7 @@ export function buildCrowd(scene, seats) { // seats: [x, y, z], y the step under
   };
 
   function load() {
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('./models/fans.glb', ({ scene: people }) => {
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('./assets/models/fans.glb', ({ scene: people }) => {
       const tint = new THREE.Color();
       people.children.forEach((one, n) => {
         const parts = [], mine = fans.filter((_, i) => i % people.children.length === n);
