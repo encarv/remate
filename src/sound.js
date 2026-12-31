@@ -1,4 +1,4 @@
-// Everything heard: the hall, the crowd, the ball, the whistle. Recordings are in sounds/, their origin in sounds/CREDITS.md.
+// Everything heard: the hall, the crowd, the ball, the whistle. Recordings are in assets/sounds/, their origin in assets/sounds/CREDITS.md.
 import { setTarget, winsSet } from './sim.js';
 
 const FILES = ['murmur', 'clap-1', 'clap-2', 'roar-1', 'roar-2', 'ooh', 'whistle', 'hit-1', 'hit-2', 'yell-1', 'yell-2', 'yell-3', 'menu', 'horn', 'bell-1', 'bell-2', 'pot-1', 'pot-2', 'pot-3'];
@@ -39,7 +39,7 @@ export function wake() {
     out = audio.createDynamicsCompressor(); // the roar and a spike at once stay under the ceiling
     out.connect(audio.destination);
     for (const name of FILES) {
-      fetch(`./sounds/${name}.mp3`).then((r) => r.arrayBuffer()).then((b) => audio.decodeAudioData(b)).then((b) => {
+      fetch(`./assets/sounds/${name}.mp3`).then((r) => r.arrayBuffer()).then((b) => audio.decodeAudioData(b)).then((b) => {
         sounds[name] = b;
         if (name === 'menu') music(wanted);
         if (name !== 'murmur') return;

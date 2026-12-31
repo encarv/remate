@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Remate is a 6v6 indoor volleyball game you play in the browser, with a controller or a keyboard.">
 <title>Remate Volleyball</title>
-<link rel="icon" href="logos/remate.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logos/remate.svg" type="image/svg+xml">
 <meta property="og:title" content="Remate Volleyball">
 <meta property="og:description" content="A 6v6 indoor volleyball game you play in the browser.">
 <meta property="og:image" content="https://encarv.com/remate/docs/cover.jpg">
@@ -121,11 +121,11 @@ for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) =
 </head>
 <body class="home">
 <div id="title" class="panel">
-  <img class="logo" src="logos/remate.svg" alt="Remate, 6v6 indoor volleyball">
+  <img class="logo" src="assets/logos/remate.svg" alt="Remate, 6v6 indoor volleyball">
   <button id="start" data-open="modes" disabled>Loading</button>
 </div>
 <div id="modes" class="panel" hidden>
-  <img class="small" src="logos/remate.svg" alt="">
+  <img class="small" src="assets/logos/remate.svg" alt="">
   <nav>
     <button data-open="side">Exhibition</button>
     <button data-open="howto">Controls</button>
@@ -153,7 +153,7 @@ for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) =
 <div id="wipe"></div>
 <div class="opt" data-play="left"></div><div class="opt" data-play="mid"></div><div class="opt" data-play="cross"></div><div class="opt" data-play="right"></div><div class="opt" data-play="pipe"></div>
 <button id="pauseButton" aria-label="Pause">II</button>
-<img id="channel" src="logos/channel.svg" alt="">
+<img id="channel" src="assets/logos/channel.svg" alt="">
 <div id="pause" class="panel" hidden>
   <h1>Paused</h1>
   <div class="row"><button id="resume" data-back>Resume</button><button class="quiet" data-home>Home screen</button></div>
@@ -165,6 +165,6 @@ for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) =
   <div class="row"><button id="again">Play again</button><button class="quiet" data-home data-back>Home screen</button></div>
   <p class="keys">✕ choose  ·  ○ home screen</p>
 </div>
-<script type="module" src="main.js"></script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

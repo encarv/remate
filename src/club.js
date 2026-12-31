@@ -1,5 +1,5 @@
-// The home club and its sponsors, all invented: everything in the hall that carries a name. Pictures are in logos/.
-// The boards: a background, then a logo of logos/, or the words, the small line under them, their ink and their font.
+// The home club and its sponsors, all invented: everything in the hall that carries a name. Pictures are in assets/logos/.
+// The boards: a background, then a logo of assets/logos/, or the words, the small line under them, their ink and their font.
 export const SPONSORS = [
   ['#f4f4f0', 'weekly-shrug.svg'],
   ['#b3141d', 'MAYBE AIRLINES', 'we might get there', '#ffffff', 'italic 900 100px "Avenir Next", "Helvetica Neue", sans-serif'],

@@ -21,8 +21,8 @@ export function press(what) {
 for (const el of document.querySelectorAll('.panel')) el.addEventListener('mouseover', (e) => e.target.closest('button:not(:disabled)')?.focus());
 
 document.getElementById('sides').innerHTML = [HOST, 1 - HOST].map((club) => [TEAMS[club], club]).map(([t, club]) => `<button data-club="${club}" style="--kit:${css(KIT[club].jersey)}">
-  <small>${club === HOST ? 'Home' : 'Away'}</small><img class="crest" src="logos/${t.crest}" alt=""><strong>${t.name}</strong>
-  <span><img src="logos/${t.flag}" alt="">${t.city}, ${t.country}</span></button>`).join('');
+  <small>${club === HOST ? 'Home' : 'Away'}</small><img class="crest" src="assets/logos/${t.crest}" alt=""><strong>${t.name}</strong>
+  <span><img src="assets/logos/${t.flag}" alt="">${t.city}, ${t.country}</span></button>`).join('');
 // The two pictures of the guide: what each button of the pad does with the ball on your side, and on theirs. A label is up to two lines, each
 // [when, what], beside its button. The key of a keyboard shows under it.
 const PLACE = { L1: [250, 60, 'M345 142V70H262'], R1: [750, 30, 'M655 142V40H738'], tri: [800, 140, 'M676 180L712 146H788'], o: [800, 225, 'M716 224H788'], x: [800, 310, 'M674 274L712 316H788'], sq: [800, 395, 'M614 246V401H788'], stick: [225, 395, 'M400 324L330 401H237'] };

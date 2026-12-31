@@ -602,7 +602,7 @@ function finish(now, dt, tint, b) {
   ball.material.emissive.set(tint ?? 0x000000).multiplyScalar(0.35);
 
   const mark = (t) => { const k = pointFor(g, t); return k && g.state === 'serve' ? `<u>${k} point</u>` : ''; };
-  const row = (team, club = clubOf(team, home)) => `<b style="border-color:#${KIT[club].jersey.toString(16).padStart(6, '0')}"><img src="logos/${TEAMS[club].flag}" alt="">${TEAMS[club].name}<span>${g.server === team ? '●' : ''}</span><s>${g.sets[team]}</s></b><i>${g.score[team]}</i>`;
+  const row = (team, club = clubOf(team, home)) => `<b style="border-color:#${KIT[club].jersey.toString(16).padStart(6, '0')}"><img src="assets/logos/${TEAMS[club].flag}" alt="">${TEAMS[club].name}<span>${g.server === team ? '●' : ''}</span><s>${g.sets[team]}</s></b><i>${g.score[team]}</i>`;
   const html = row(0) + row(1) + (mark(0) || mark(1));
   if ($('score').innerHTML !== html) $('score').innerHTML = html;
   if (now > msgUntil) $('msg').style.opacity = 0;
