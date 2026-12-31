@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { POINT, serverOf, TALL } from './sim.js';
+import { PILE, POINT, serverOf, TALL } from './sim.js';
 import { facing, KIT, LIBERO, NUMBER } from './athletes.js';
 import { TEAMS, clubOf } from './teams.js';
 
@@ -23,8 +23,8 @@ const TOUCH = {
 const RUN_SPEED = 4.16, SHUFFLE_SPEED = 2.2; // at which the recorded feet do not slide
 const TAKE_OFF = 0.4; // every clip with a jump leaves the floor this long before the ball
 
-const clips = {}, stance = {};
-let names, HIPS, N, LEGS;
+const clips = {}, stance = {}, joy = {};
+let names, HIPS, N, LEGS, ARMS;
 
 // A pose is one array: four numbers a bone, then the place of the hips.
 const blank = () => new Float32Array(N * 4 + 3);
@@ -113,11 +113,49 @@ function bake(gltf) {
     ready: clips.receive[0], net: clips.block[0], hold: clips.serve_float[0],
     rest: make('serve_float', [[0.2, -1, -0.05], [0.08, -1, 0.25]], [[-0.2, -1, -0.05], [-0.08, -1, 0.25]]),
     sad: make('serve_float', [[0.14, -1, 0], [0.02, -1, 0.15]], [[-0.14, -1, 0], [-0.02, -1, 0.15]], 0.4),
-    cheer: make('receive', [[0.35, 1, 0.1], [0.1, 1, 0.1]], [[-0.35, 1, 0.1], [-0.1, 1, 0.1]]),
-    five: make('receive', [[0.45, -0.8, 0.3], [-0.1, 0.2, 0.9]], [[-0.2, 0.75, 0.6], [0, 1, 0.3]]),
     ouch: make('serve_float', [[0.85, 0.45, 0.3], [-0.75, 0.4, -0.1]], [[-0.85, 0.45, 0.3], [0.75, 0.4, -0.1]], 0.3), // hands on his head
-    fist: make('receive', [[0.4, -0.7, 0.3], [-0.05, 0.4, 0.8]], [[-0.5, 0.1, 0.6], [0.1, 1, 0.15]]),
   });
+  // Together after a point. Each is made on straight legs and on bent ones, so that a bounce comes from the knees.
+  ARMS = names.map((n, i) => (/clavicle|arm|hand|index|middle|ring|pinky|thumb/.test(n) ? i : -1)).filter((i) => i >= 0);
+  const glad = (l, r = l.map(([x, y, z]) => [-x, y, z])) => ['serve_float', 'receive'].map((from) => make(from, l, r));
+  Object.assign(joy, {
+    hug: glad([[0.9, -0.25, 0.3], [0.8, 0.15, 0.5]]), // arms over the shoulders of the two beside him
+    hold: glad([[0.5, -0.35, 0.85], [-0.2, 0.15, 1]]), // round the one who scored
+    apart: glad([[0.32, -0.9, 0.3], [-0.3, 0.35, 0.9]]), clap: glad([[0.16, -0.88, 0.45], [-0.8, 0.35, 0.55]]),
+    roar: glad([[0.6, -0.8, 0], [-0.1, 0.5, 0.85]]),
+    low: glad([[0.4, -0.85, 0.1], [0, 0.35, 0.95]], [[-0.35, -0.75, 0.35], [0.05, 0.6, 0.8]]), high: glad([[0.4, -0.85, 0.1], [0, 0.35, 0.95]], [[-0.35, 0.45, 0.8], [0.1, 1, 0.2]]),
+  });
+}
+
+// Where a winner is in the celebration, `t` seconds after the point: a hug and then applause, or on a great one a roar, jumps and a pile.
+function party(a, g, t) {
+  const { p } = a, now = g.time, out = a.glad, star = g.party.big && p === g.scorer, clapping = t > (g.party.big ? 3 : 2.6);
+  // One pose, bent at the knees by `low`, its arms on the way to a second one by `w`.
+  const act = (from, to, w, low) => {
+    out.set(from[0]);
+    mix(out, from[1], low);
+    for (const i of ARMS) mix(out, to[0], w, i, i + 1);
+  };
+  const wave = (rate, shift = 0) => Math.sin(now * rate + shift), talk = clamp(wave(1.7, p.idx * 2.1) * 3, 0, 1) * (0.5 + 0.5 * wave(17, p.idx));
+  if (clapping) {
+    act(joy.apart, joy.clap, 0.5 + 0.5 * wave(15 + p.idx * 0.7, p.idx * 1.7), 0.15 + 0.1 * wave(3, p.idx));
+    return { key: 'clap', pose: out, fade: 0.3, smile: 1, mouth: 0.4 * talk };
+  }
+  if (!g.party.big) { // the six of them bounce together
+    const beat = wave(9);
+    act(joy.hug, joy.hold, 0.12 + 0.12 * wave(5, p.idx * 2), 0.25 - 0.2 * beat);
+    const alone = [/_l$/, , , , , /_r$/][p.idx]; // the ring is open, and the man at each end has a fist on that side
+    if (alone) for (const i of ARMS) if (alone.test(names[i])) mix(out, joy.roar[0], 1, i, i + 1);
+    return { key: 'hug', pose: out, fade: 0.35, hop: Math.max(0, beat) * 0.05, lean: 0.2, smile: 1, mouth: 0.45 * talk };
+  }
+  if (star && t < 1.6) {
+    act(joy.roar, joy.high, 0, 0.5 + 0.06 * wave(23));
+    return { key: 'roar', pose: out, fade: 0.2, lean: -0.12, smile: 0.7, mouth: 0.8 };
+  }
+  const beat = wave(star ? 8 : 10, star ? 0 : p.idx * 1.3), piled = t > PILE && !star;
+  if (piled) act(joy.hold, joy.hug, 0.25 + 0.2 * wave(6, p.idx), 0.25 - 0.25 * beat);
+  else act(joy.low, joy.high, 0.5 + 0.5 * wave(star ? 8 : 10, p.idx * 1.3 - 0.6), Math.max(0, -beat) * 0.7);
+  return { key: piled ? 'pile' : 'jump', pose: out, fade: 0.2, hop: Math.max(0, beat) * (piled ? 0.08 : 0.3), lean: piled ? 0.18 : 0, smile: 1, mouth: 0.4 + 0.25 * wave(13, p.idx) };
 }
 
 // The shirt in this player's colours: left half the front, right half the back, the neck at the top.
@@ -190,7 +228,21 @@ export function wear(athletes, home) {
 
 export async function loadPlayers(scene, people) {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/models/player-real.glb');
+  const smile = new Int16Array(await (await fetch('./assets/models/smile.bin')).arrayBuffer());
+  gltf.scene.traverse((o) => { // a fourth face, beside the three of the model
+    if (o.morphTargetDictionary?.blink === undefined) return;
+    const { morphAttributes: faces } = o.geometry;
+    faces.position.push(new THREE.Float32BufferAttribute(Float32Array.from(smile, (v) => v / 1e5), 3));
+    delete faces.normal;
+    o.morphTargetDictionary.smile = o.morphTargetInfluences.push(0) - 1;
+  });
   gltf.scene.updateMatrixWorld(true);
+  // His upper teeth, a curved strip behind the lips. The body has none, and an open mouth looked like a tongue out.
+  const teeth = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.028, 0.011, 12, 1, true, -0.95, 1.9), new THREE.MeshStandardMaterial({ name: 'teeth', color: 0xf3efe6, roughness: 0.35, side: THREE.DoubleSide }));
+  teeth.scale.z = 1.5;
+  teeth.position.set(0, 1.7815, 0.1155);
+  teeth.updateMatrixWorld();
+  gltf.scene.getObjectByName('head').attach(teeth);
   const headRest = gltf.scene.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion()).invert();
   bake(gltf);
   gltf.scene.traverse((o) => {
@@ -222,7 +274,7 @@ export async function loadPlayers(scene, people) {
     return {
       p, model, parts, bone, bones: names.map((n) => bone[n]), faces, headRest, yaw: p.team ? 0 : Math.PI, px: p.x, pz: p.z, act: null, actAt: -9, knockedAt: -9, hitAt: -9, stand: false, shot: '',
       key: '', since: 9, fade: 0.2, out: stance.ready.slice(), want: blank(), side: blank(), gap: blank(), step: i / 14, strafe: i / 14,
-      play: null, jumpAt: -9, blocked: false, was: false, offX: 0, offZ: 0, hop: 0, ahead: 0, left: 0, across: 0, dribble: 0, neck: 0.85, gazeYaw: 0, gazePitch: 0, lungs: i, tired: 0, blinkAt: Math.random() * 3,
+      play: null, jumpAt: -9, blocked: false, was: false, offX: 0, offZ: 0, hop: 0, lean: 0, smile: 0, glad: blank(), ahead: 0, left: 0, across: 0, dribble: 0, neck: 0.85, gazeYaw: 0, gazePitch: 0, lungs: i, tired: 0, blinkAt: Math.random() * 3,
     };
   });
   wear(athletes, 0);
@@ -295,13 +347,11 @@ function choose(a, g, speed) {
     a.play = null;
   }
   if (p.air) return clip('spike', Math.min(up - TAKE_OFF, -0.1));
-  if (g.state === 'over') return still(p.team === (g.sets[0] === 2 ? 0 : 1) ? 'fist' : 'sad');
-  if (g.state === 'point') { // the one who scored clenches a fist, the others come at him with their arms up, and who lost it hangs his head
-    const kind = p.idx % 3;
+  if (g.state === 'over') return p.team !== (g.sets[0] === 2 ? 0 : 1) ? still('sad') : walking ? still('rest') : party(a, g, now % 6 < 3.5 ? 1 : 3);
+  if (g.state === 'point') { // who lost it has his hands on his head, and the others with him look at the floor
     if (POINT - g.timer < 0.25) return still('rest', 0.3); // it takes them a moment
-    if (p.team !== g.party.team) return still(p === g.lastPlayer || kind === 1 ? 'ouch' : 'sad', 0.35);
-    const pose = p === g.scorer ? 'fist' : ['cheer', 'five', 'cheer'][kind], own = still(pose, 0.25);
-    return own.move || pose === 'fist' ? own : { ...own, hop: Math.max(0, Math.sin(now * 8 + p.idx * 1.7)) * 0.16 };
+    if (p.team !== g.party.team) return still(p === g.lastPlayer ? 'ouch' : 'sad', 0.35);
+    return walking ? { ...still('rest'), smile: 1, mouth: 0.3 } : party(a, g, POINT - g.timer);
   }
   // The little hop every defender makes as the other side hits, to land ready to go either way.
   const hit = plan && plan.team !== p.team && plan.kind === 'attack' ? plan.at : g.toss && g.server !== p.team ? g.toss.at : 0, until = hit - now;
@@ -443,17 +493,20 @@ export function animate(a, g, dt) {
 // Breath, eyes on the ball, blinks and effort.
 function live(a, g, c, dt, speed) {
   const { p, bone, faces } = a, b = g.ball, now = g.time;
+  const glad = c.smile ?? 0;
+  a.lean += ((c.lean ?? 0) - a.lean) * (1 - Math.exp(-dt * 6));
+  a.smile += (glad - a.smile) * (1 - Math.exp(-dt * 7));
   const effort = c.clip ? Math.max(0, 1 - Math.abs(c.beat ?? 0) / 0.3) : 0;
   a.tired += (Math.min(1, speed / 5 + effort + (p.air ? 0.6 : 0)) - a.tired) * (1 - Math.exp(-dt * 0.8));
   a.lungs += dt * (2 + 2.4 * a.tired);
   v1.set(Math.cos(a.yaw), 0, -Math.sin(a.yaw)); // the axis through his shoulders
-  turn(bone.spine_02, qb.setFromAxisAngle(v1, Math.sin(a.lungs) * (0.012 + 0.016 * a.tired)));
+  turn(bone.spine_02, qb.setFromAxisAngle(v1, Math.sin(a.lungs) * (0.012 + 0.016 * a.tired) + a.lean));
 
   // The eyes lock on the ball, the neck takes a third of the turn, and the head arrives a little late.
   const head = bone.head.getWorldPosition(v2), dx = b.x - head.x, dz = b.z - head.z, flat = Math.hypot(dx, dz), away = g.state === 'point' || g.state === 'over';
   const aside = Math.atan2(dx, dz) - a.yaw;
-  const yaw = away ? 0 : clamp(Math.atan2(Math.sin(aside), Math.cos(aside)), -1.15, 1.15) * Math.min(1, flat / 0.35);
-  const pitch = away ? (p.team === g.server ? 0.05 : 0.3) : clamp(-Math.atan2(b.y - head.y - 0.1, Math.max(0.25, flat)), -0.85, 0.6);
+  const yaw = away ? glad * 0.55 * Math.sin(now * 1.4 + p.idx * 2.3) : clamp(Math.atan2(Math.sin(aside), Math.cos(aside)), -1.15, 1.15) * Math.min(1, flat / 0.35);
+  const pitch = away ? (p.team === g.server ? 0.05 - 0.15 * glad * (c.key === 'roar') : 0.3) : clamp(-Math.atan2(b.y - head.y - 0.1, Math.max(0.25, flat)), -0.85, 0.6);
   const late = 1 - Math.exp(-dt * 11);
   a.gazeYaw += (yaw - a.gazeYaw) * late;
   a.gazePitch += (pitch - a.gazePitch) * late;
@@ -470,6 +523,7 @@ function live(a, g, c, dt, speed) {
   for (const { morphTargetInfluences: m, morphTargetDictionary: d } of faces) {
     m[d.blink] = Math.max(0, 1 - Math.abs(now - a.blinkAt - 0.07) / 0.07);
     m[d.effort] = effort;
-    m[d.breath] = Math.max(0, a.tired * (0.35 + 0.4 * Math.sin(a.lungs)) * (1 - effort));
+    m[d.smile] = a.smile * (1 - effort);
+    m[d.breath] = Math.max(c.mouth ?? 0, a.tired * (0.35 + 0.4 * Math.sin(a.lungs)) * (1 - effort));
   }
 }

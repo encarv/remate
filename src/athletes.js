@@ -1,5 +1,5 @@
 // What a player wears, the touch he just made, and which way he turns. The bodies are in real.js.
-import { serverOf } from './sim.js';
+import { partyEye, serverOf } from './sim.js';
 
 export const KIT = [{ jersey: 0x1560e0, shorts: 0x0b1a3a, trim: 0xffffff }, { jersey: 0xd8102e, shorts: 0x0c3fae, trim: 0xffffff }];
 export const NUMBER = [1, 7, 12, 9, 4, 15, 18]; // setter, outside, middle, opposite, outside, middle, libero
@@ -7,9 +7,6 @@ export const LIBERO = [{ jersey: 0xffa41c, trim: 0x1560e0 }, { jersey: 0xf2f2f2,
 
 // A touch happened: play its follow-through.
 export function act(a, name, time) { a.act = name; a.actAt = time; }
-
-// Where the camera stands to see them celebrate: between them and the net, with the stands behind them.
-export const partyEye = ({ party }) => [party.x - (party.x < 0 ? -1 : 1) * 4.2, party.z - Math.sign(party.z) * 2.4];
 
 // Which way he turns: the net, the ball, where he runs, or side-on to set.
 export function facing(a, g, vx, vz) {
@@ -31,8 +28,8 @@ export function facing(a, g, vx, vz) {
   // Between points everyone looks where he walks, the server too on his way to the line. Nobody walks backwards.
   const placed = g.state === 'serve' && (g.toss || (p === serverOf(g) && Math.abs(p.z) > 11.6));
   if ((g.state === 'point' || g.state === 'serve') && !placed && speed > 0.5) want = Math.atan2(vx, vz);
-  if (g.state === 'point' && p.team === g.party.team && speed <= 0.5) { // together, they face each other, and the one who scored the camera
-    const [x, z] = p === g.scorer || !g.scorer && Math.hypot(p.x - g.party.x, p.z - g.party.z) < 0.4 ? partyEye(g) : [g.party.x, g.party.z];
+  if (g.state === 'point' && p.team === g.party.team && speed <= 0.5) { // together, they face each other, and on a great one the one who scored faces the camera
+    const [x, z] = g.party.big && p === g.scorer ? partyEye(g) : [g.party.x, g.party.z];
     want = Math.atan2(x - p.x, z - p.z);
   }
   // To set he stands side-on, his right shoulder to the net, facing position 4. That is what makes the one to 2 a back set.
