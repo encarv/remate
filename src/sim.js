@@ -1240,7 +1240,7 @@ function makeRoom(g, dt) {
     for (let j = i + 1; j < (i < 6 ? 6 : 12); j++) {
       const a = g.players[i], b = g.players[j], fixA = busy(a), fixB = busy(b);
       if (fixA && fixB) continue;
-      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, room = fixA || fixB ? 1.05 : 0.8;
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, room = g.state === 'point' ? 0.6 : fixA || fixB ? 1.05 : 0.8;
       if (d >= room) continue;
       const k = Math.min(room - d, 3.2 * dt) / d;
       if (!fixA) { a.x -= dx * k * (fixB ? 1 : 0.5); a.z -= dz * k * (fixB ? 1 : 0.5); }
@@ -1249,13 +1249,18 @@ function makeRoom(g, dt) {
   }
 }
 
-// After a point the winners run to the one who scored, or to the middle of their court, the others hang their heads, and then it cuts to the next serve.
-export const POINT = 3.4, CUT = 0.25; // how long that takes, and what is left of it once he skips it
+// After a point the winners close into a hug, all six of them. On a great one (`party.big`, which the view sets) they jump round the one who scored and
+// then pile in on him. The others hang their heads, and then it cuts to the next serve.
+export const POINT = 3.4, CUT = 0.25, PILE = 1.8; // how long that takes, what is left of it once he skips it, and when they pile in on him
+// Where the camera stands to see them celebrate: between them and the net, with the stands behind them.
+export const partyEye = ({ party }) => [party.x - (party.x < 0 ? -1 : 1) * 4.2, party.z - Math.sign(party.z) * 2.4];
 function celebrate(g, p, dt) {
-  const { party } = g, mates = g.players.filter((q) => q.team === party.team && q !== g.scorer), n = mates.indexOf(p), a = n / mates.length * Math.PI * 2;
+  const { party } = g, star = party.big ? g.scorer : null, mates = g.players.filter((q) => q.team === party.team && q !== star), n = mates.indexOf(p);
+  const eye = partyEye(g), open = Math.atan2(eye[0] - party.x, eye[1] - party.z); // the ring is left open there, so that the faces are seen
+  const a = open + Math.PI * (0.34 + 1.32 * n / (mates.length - 1)), far = star ? (POINT - g.timer < PILE ? 1.1 : 0.72) : 0.8;
   if (p.team !== party.team) steer(p, p.x * 0.6, 4.6 * p.dir, dt, 0.9);
   else if (n < 0) steer(p, party.x, party.z, dt, 2);
-  else steer(p, party.x + Math.sin(a) * 0.85, party.z + Math.cos(a) * 0.85, dt, 4.6);
+  else steer(p, party.x + Math.sin(a) * far, party.z + Math.cos(a) * far, dt, 4.6);
 }
 
 function endPoint(g, winner, how) {

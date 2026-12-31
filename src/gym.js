@@ -560,7 +560,7 @@ export function buildGym(scene, renderer) {
   const crowd = buildCrowd(scene, seats);
   const host = (team) => { // `team` plays at home: its bench, its coach, and the crowd
     home = team;
-    seating.forEach((m, i) => m.color.set(clubOf(i, home) ? 0x4f1478 : 0x1246b8));
+    seating.forEach((m, i) => m.color.set(clubOf(i, home) ? 0xa80d24 : 0x1246b8));
     bubble.position.z = home ? -2.9 : 2.9;
     seat();
   };

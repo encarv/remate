@@ -1,9 +1,9 @@
 // The 3D view, the inputs and the sounds. All rules live in sim.js.
 import * as THREE from 'three';
 import {
-  shotCharge, verdict, createGame, step, canServe, crosses, OPEN, openLane, CUT, POINT, winsSet, pointFor, serveTarget, serveHead, spikeHead, SET_WITH, serveFrom, isOut, G, HALF_W, HALF_L, serverOf, serveReady, setChoice, hitterFor, shotKind, shotTarget, BLOCK_JUMP, BALL_R, blockPlace, chance,
+  partyEye, shotCharge, verdict, createGame, step, canServe, crosses, OPEN, openLane, CUT, POINT, winsSet, pointFor, serveTarget, serveHead, spikeHead, SET_WITH, serveFrom, isOut, G, HALF_W, HALF_L, serverOf, serveReady, setChoice, hitterFor, shotKind, shotTarget, BLOCK_JUMP, BALL_R, blockPlace, chance,
 } from './sim.js';
-import { act, KIT, partyEye } from './athletes.js';
+import { act, KIT } from './athletes.js';
 import { TEAMS, HOST, clubOf } from './teams.js';
 import { open, panel, press } from './menu.js';
 import { loadPlayers, animate, wear } from './real.js';
@@ -360,6 +360,7 @@ function wipe() {
 function handleEvents() {
   for (const e of g.events.splice(0)) {
     judge(e, g);
+    if (e.type === 'point') g.party.big = e.big;
     if (!atHome) hear(e, home);
     gym.see(e, g.ball);
     if (e.type === 'touch') {
