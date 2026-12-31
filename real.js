@@ -159,14 +159,17 @@ function shirt({ jersey, shorts, trim }, n, name) {
   return t;
 }
 
-// How heavy each is built, in the order of NUMBER: metres added all round to the trunk, arms and legs. The middles are long and
-// lean, the opposite and the second outside are the strong ones.
-const BUILD = [-0.004, 0.008, -0.005, 0.025, 0.018, 0.002, 0.01];
-function build(m, by) { // every piece grows the same, so none comes through another. The head, hands and feet stay as they are
+// How lean each is built, in the order of NUMBER: metres added all round to the trunk, arms and legs. Under -0.005 the clothes tear at their folds.
+// Then the trunk of everybody is drawn in below the chest, since an athlete is wide at the shoulders only. The middles are the long and thin
+// ones, the opposite the strong one.
+const BUILD = [-0.004, -0.002, -0.005, 0.004, 0.002, -0.005, -0.003];
+function build(m, by) { // every piece changes the same, so none comes through another. The head, hands and feet stay as they are
   m.onBeforeCompile = (shader) => {
     shader.uniforms.build = { value: by };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float build;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(objectNormal) * build * smoothstep(0.1, 0.35, position.y) * (1. - smoothstep(1.5, 1.66, position.y)) * (1. - smoothstep(0.42, 0.56, abs(position.x)));');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed += normalize(objectNormal) * build * smoothstep(0.1, 0.35, position.y) * (1. - smoothstep(1.5, 1.66, position.y)) * (1. - smoothstep(0.42, 0.56, abs(position.x)));
+        transformed.xz *= 1. - 0.12 * smoothstep(0.85, 1.05, position.y) * (1. - smoothstep(1.2, 1.42, position.y)) * (1. - smoothstep(0.22, 0.32, abs(position.x)));`);
   };
 }
 
