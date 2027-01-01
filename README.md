@@ -15,7 +15,7 @@ You play a full match against the computer, with serves, rallies, rotation, a li
 [![MIT licence](https://img.shields.io/badge/licence-MIT-0a1630)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/encarv/remate?color=0a1630)](https://github.com/encarv/remate/commits/main)
 
-[Controller](#grab-a-controller) • [Keyboard](#or-play-on-the-keyboard) • [Tips](#while-you-are-there) • [Run it](#run-it) • [Licence](#licence-and-credits)
+[Controller](#grab-a-controller) • [Keyboard](#or-play-on-the-keyboard) • [Tips](#while-you-are-there) • [Coming next](#coming-next) • [Run it](#run-it) • [Licence](#licence-and-credits)
 
 <img src="docs/rally.webp" alt="A rally: a dig, a set, a spike in slow motion from behind the hitter, and the team hugs" width="100%">
 
@@ -47,6 +47,16 @@ The game shows you the keys as soon as you touch one. It reads where a key sits,
 - Throw a point away and listen to your coach.
 - Win a great point and look at your bench. One of them has a towel.
 - Read the sponsor boards. None of these companies exist, and most of them should not.
+
+## Coming next
+
+- Both teams sing their anthem, and a coin toss decides the serve and the side.
+- A tutorial takes you through the advanced plays one at a time.
+- New serves, with topspin and a short one that drops in front of the receivers.
+- Cameras that come closer to the play.
+- A faster quick set in the middle, with the setter and the hitter in the air together.
+
+Tell me what you would add in [What should I build next?](https://github.com/encarv/remate/discussions/19)
 
 ## Run it
 
