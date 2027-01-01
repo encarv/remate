@@ -17,13 +17,17 @@ You play a full match against the computer, with serves, rallies, rotation, a li
 
 [Controller](#grab-a-controller) • [Keyboard](#or-play-on-the-keyboard) • [Tips](#while-you-are-there) • [Run it](#run-it) • [Licence](#licence-and-credits)
 
+<img src="docs/rally.webp" alt="A rally: a dig, a set, a spike in slow motion from behind the hitter, and the team hugs" width="100%">
+
 </div>
 
 You run to where the ball will land, press early to get set, and point where it should go. A good pass lets your setter play anyone. A bad one leaves him two choices, and the other team knows it.
 
 The game is not finished. I am building it in public, so expect rough edges and changes.
 
-![A rally in the hall](docs/match.jpg)
+This is what you see as you play.
+
+![The match from the camera of the player, behind the home team](docs/match.jpg)
 
 ## Grab a controller
 
