@@ -7,14 +7,14 @@
 A 6v6 indoor volleyball game that runs in the browser. *Remate* is Spanish for a spike.<br>
 You play a full match against the computer, with serves, rallies, rotation, a libero and sets to 25.
 
-[![Play now at encarv.com/remate](https://img.shields.io/badge/play_now-encarv.com%2Fremate-e8590c)](https://encarv.com/remate/)
-[![Play with a controller or a keyboard](https://img.shields.io/badge/play_with-controller_or_keyboard-2563eb)](#grab-a-controller)
-[![On a phone, watch a match](https://img.shields.io/badge/on_a_phone-watch_a_match-2563eb)](https://encarv.com/remate/)
-<br>
-[![Made with Three.js](https://img.shields.io/badge/made_with-Three.js-0a1630)](https://threejs.org)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-0a1630)](LICENSE)
+<a href="https://encarv.com/remate/"><img src="docs/play.svg" alt="Play now" width="260"></a>
+
+Free in your browser, with a controller or a keyboard. On a phone you can watch a match.
+
 [![Latest version](https://img.shields.io/github/v/release/encarv/remate?label=version&color=0a1630)](https://github.com/encarv/remate/releases)
 [![Last commit](https://img.shields.io/github/last-commit/encarv/remate?color=0a1630)](https://github.com/encarv/remate/commits/main)
+[![Made with Three.js](https://img.shields.io/badge/made_with-Three.js-0a1630)](https://threejs.org)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-0a1630)](LICENSE)
 
 [Controller](#grab-a-controller) • [Keyboard](#or-play-on-the-keyboard) • [Tips](#while-you-are-there) • [Coming next](#coming-next) • [Run it](#run-it) • [Licence](#licence-and-credits)
 
