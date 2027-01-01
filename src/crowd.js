@@ -62,7 +62,7 @@ export function buildCrowd(scene, seats) { // seats: [x, y, z], y the step under
       .replace('#include <color_vertex>', `
         vec3 seat = instanceMatrix[3].xyz, way = normalize(mat3(instanceMatrix) * normal);
         float light = 0.4 + 0.85 * max(0.0, dot(way, normalize(vec3(-seat.x, 9.0, -seat.z))));
-        light *= (0.62 - seat.y * 0.07) * mix(0.35, 1.0, smoothstep(0.25, 0.85, position.y));
+        light *= (0.46 - seat.y * 0.055) * mix(0.35, 1.0, smoothstep(0.25, 0.85, position.y));
         vColor = mix(color, color * instanceColor, shirt) * light;`);
   };
 
@@ -114,8 +114,12 @@ export function buildCrowd(scene, seats) { // seats: [x, y, z], y the step under
     start(f, mode, long ? rnd(5, 9) : big ? rnd(2.2, 4.2) : rnd(1.2, 2.8), wait);
   }
 
+  let standing = false; // for an anthem
   return {
     load,
+    rise(on) { standing = on; },
+    dim(light) { material.color.setScalar(light); }, // out of the light during an anthem
+    clear(on) { for (const f of fans) f.away = on && f.z < -18 && f.z > -20 && Math.abs(f.x) < 2.2; }, // room for the supporters the camera goes to
     see(e, home) {
       const bars = potsFor(e, home);
       if (e.type === 'point') { for (const f of fans) react(f, e.winner === home, e.big, false); if (e.big) film(70, 1.8); }
@@ -153,10 +157,11 @@ export function buildCrowd(scene, seats) { // seats: [x, y, z], y the step under
           if (mode === 'head' || mode === 'phone') want[AT[mode]] = 1;
           if (mode === 'talk') want[AT.talk] = Math.max(0, Math.sin(time * (1.5 + f.own) + f.own * 9));
           if (mode === 'cheer' || mode === 'fist' || mode === 'ovation' || mode === 'pots') want[AT.stand] = 1;
+          if (standing) { want.fill(0); want[AT.stand] = 1; }
           // Heads follow the ball, each a little late. Who talks looks at his neighbour, and turns back for a moment.
           let gaze = Math.atan2(ball.x - f.x, ball.z - f.z) - f.yaw;
           gaze = Math.atan2(Math.sin(gaze), Math.cos(gaze)) / 0.7;
-          if (mode === 'talk' && Math.sin(time * 0.7 + f.own * 20) > -0.5) gaze = f.friend === 'left' ? 1.25 : -1.25;
+          if (!standing && mode === 'talk' && Math.sin(time * 0.7 + f.own * 20) > -0.5) gaze = f.friend === 'left' ? 1.25 : -1.25;
           f.gaze += (Math.max(-1.25, Math.min(1.25, gaze)) - f.gaze) * slow * (0.5 + f.own);
           const { now } = f;
           for (let k = 1; k < now.length; k++) now[k] += (want[k] - now[k]) * (k === AT.stand ? slow : k === AT.open || k === AT.shut ? 1 - Math.exp(-dt * 25) : quick);
@@ -166,7 +171,7 @@ export function buildCrowd(scene, seats) { // seats: [x, y, z], y the step under
           shape.set(now, i * now.length);
           const hop = mode === 'cheer' ? now[AT.stand] * Math.max(0, Math.sin(beat * 0.45)) * 0.16 : 0, sway = 0.035 * (1 + now[AT.stand]);
           turn.setFromEuler(euler.set(sway * Math.sin(time * 0.6 + f.own * 30), f.yaw + sway * Math.sin(time * 0.35 + f.own * 70), sway * Math.sin(time * (0.5 + f.own * 0.4) + f.own * 50)));
-          mesh.setMatrixAt(i, m4.compose(at.set(f.x, f.y + hop, f.z), turn, size.setScalar(f.size)));
+          mesh.setMatrixAt(i, m4.compose(at.set(f.x, f.y + hop, f.z), turn, size.setScalar(f.away ? 0 : f.size)));
           if (now[AT.phone] > 0.7 && filming < HELD) phones.setMatrixAt(filming++, m4.multiply(mesh.userData.phone));
           else if (mode === 'pots' && banging < HELD) pots.setMatrixAt(banging++, m4.multiply(mesh.userData.pot));
           if (f.flashAt && time > f.flashAt) {

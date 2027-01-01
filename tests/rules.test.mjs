@@ -1,6 +1,6 @@
 // Run with: node tests/rules.test.mjs
 import assert from 'node:assert/strict';
-import { verdict, blockPlace, chance, createGame, step, launchArc, assign, serverOf, setterOf, formation, shotTarget, isOut, startOf, serveHead, serveTarget, JUMP_LEAD } from '../src/sim.js';
+import { verdict, blockPlace, chance, createGame, step, launchArc, assign, serverOf, setterOf, formation, shotTarget, isOut, startOf, serveFirst, serveHead, serveTarget, JUMP_LEAD } from '../src/sim.js';
 
 const H = 1 / 120;
 // The page starts the next match, so a check that plays past the end of one does it too.
@@ -916,8 +916,8 @@ for (const lead of [0.05, null]) assert.equal(serveWith('x', 0, lead).end.fault,
     }
     return { out: out / N, far };
   };
-  const corner = { x: 0.95, y: 0.85 }, soft = spread('x', 0.2, corner), row = ['x', 'sq', 'tri'].map((b) => spread(b, 1, corner)), centre = spread('tri', 1, { x: 0, y: 0 });
-  console.log('serve a metre inside the corner, out: soft', soft.out.toFixed(2), ' full safe, float, jump', row.map((r) => r.out.toFixed(2)).join(', '), ' full at the middle', centre.out.toFixed(2));
+  const corner = { x: 1.08, y: 1.05 }, soft = spread('x', 0.2, corner), row = ['x', 'sq', 'tri'].map((b) => spread(b, 1, corner)), centre = spread('tri', 1, { x: 0, y: 0 });
+  console.log('serve half a metre inside the corner, out: soft', soft.out.toFixed(2), ' full safe, float, jump', row.map((r) => r.out.toFixed(2)).join(', '), ' full at the middle', centre.out.toFixed(2));
   assert.ok(soft.out === 0 && centre.out < 0.03 && row.every((r) => r.out > 0.06 && r.out < 0.3), 'full power near the lines is a risk, soft or at the middle is not');
   assert.ok([soft, centre, ...row].every((r) => r.far < 0.01), 'it lands in the head of the arrow, swerve included');
 }
@@ -1093,6 +1093,69 @@ assert.ok(!isOut({ x: 4.55, z: -6 }) && isOut({ x: 4.65, z: -6 }) && !isOut({ x:
   const { people } = createGame(), reach = (role) => Math.min(...people.filter((p) => p.role === role).map((p) => p.reach));
   assert.ok(reach('MB') > reach('S') && people.every((p) => p.role === 'L' || p.reach > reach('L')));
   assert.deepEqual(people.slice(0, 7).map((p) => p.reach), people.slice(7).map((p) => p.reach));
+}
+
+// The toss: who serves first in a set, and the other one in the next, with nobody rotating for it.
+{
+  const g = createGame({ auto: [true, true] }), order = g.order.map((o) => [...o]);
+  serveFirst(g, 1);
+  assert.ok(g.server === 1 && g.state === 'serve' && serverOf(g).team === 1 && g.order.every((o, t) => o.every((p, i) => p === order[t][i])));
+  Object.assign(g, { state: 'point', timer: 0, score: [10, 25] });
+  step(g, H);
+  assert.ok(g.sets[1] === 1 && g.server === 0, 'the other team starts the second set');
+}
+
+// The man resting is on the side of the benches, for both teams, and so once they have changed ends.
+for (const left of [false, true]) {
+  const g = createGame();
+  g.left = left;
+  serveFirst(g, 0);
+  assert.ok(g.people.filter((p) => p.bench).every((p) => Math.sign(p.x) === (left ? -1 : 1)), 'on the side of his bench');
+}
+
+// The serve has stakes: a jump serve hit full into the corner wins points by itself and misses some, the safe one does neither.
+{
+  const tally = (button, power, aim) => {
+    const n = { ace: 0, fault: 0, kmh: 0 };
+    for (let seed = 1; seed <= 80; seed++) {
+      const g = createGame({ auto: [false, true], seed });
+      for (let i = 0, passed = 0; i < 2000; i++) {
+        const t = g.toss, go = !t && g.state === 'serve' && g.whistle !== null && g.time > g.whistle + 0.1;
+        step(g, H, { mx: t ? aim[0] : 0, mz: t ? aim[1] : 0, press: go ? button : null, release: t && t.released === undefined && g.time - t.holdAt >= (t.at - t.holdAt - 0.18) * power ? button : null });
+        const e = g.events.splice(0), s = e.find((o) => o.type === 'serve'), over = e.find((o) => o.type === 'point');
+        if (s) n.kmh += s.speed * 3.6 / 80;
+        passed += e.filter((o) => o.type === 'touch').length;
+        if (over && passed < 2) n[over.winner === 0 ? 'ace' : 'fault']++;
+        if (over || passed > 1) break;
+      }
+    }
+    return n;
+  };
+  const hard = tally('tri', 1, [0.7, -0.7]), safe = tally('x', 0.6, [0, 0]);
+  console.log(`full jump serve in the corner: ${hard.kmh.toFixed(0)} km/h, ${hard.ace} aces and ${hard.fault} faults of 80. safe: ${safe.ace} and ${safe.fault}`);
+  assert.ok(hard.kmh > 85 && hard.ace >= 6 && hard.ace <= 28 && hard.fault >= 8 && hard.fault <= 32 && safe.ace === 0 && safe.fault === 0);
+}
+
+// Square goes off the hands: aimed at the outside of a block on time, the ball leaves it and the court, and the point is the hitter's.
+{
+  let tools = 0, won = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const g = createGame({ auto: [false, true], seed });
+    Object.assign(g, { state: 'rally', lastTeam: 0, lastPlayer: g.players[5], touches: 2, hitter: g.players[0] });
+    Object.assign(g.ball, { x: 1.2, y: 2.1, z: 1.1 });
+    launchArc(g.ball, -3.3, 3.15, 1, 5.2);
+    assign(g);
+    for (let i = 0, off = false; i < 900; i++) {
+      const p = g.plan, mine = p?.kind === 'attack' && p.team === 0;
+      step(g, H, { mx: mine ? -0.8 : 0, mz: 0, press: mine && g.time >= p.at - 0.08 && p.player.run?.released === undefined ? 'sq' : null, release: null });
+      const e = g.events.splice(0);
+      if (e.some((o) => o.tool)) { off = true; tools++; }
+      const end = e.find((o) => o.type === 'point');
+      if (end) { won += off && end.winner === 0; break; }
+    }
+  }
+  console.log(`square at the outside hand: ${tools} of 60 go off it, ${won} win the point`);
+  assert.ok(tools >= 12 && won >= tools * 0.7);
 }
 
 console.log('ok');

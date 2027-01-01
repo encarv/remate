@@ -16,7 +16,7 @@ Gratis en tu navegador, con control o con teclado. En el teléfono puedes ver un
 [![Latest version](https://img.shields.io/github/v/release/encarv/remate?label=version&color=0a1630)](https://github.com/encarv/remate/releases)
 [![Last commit](https://img.shields.io/github/last-commit/encarv/remate?color=0a1630)](https://github.com/encarv/remate/commits/main)
 [![Made with Three.js](https://img.shields.io/badge/made_with-Three.js-0a1630)](https://threejs.org)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-0a1630)](LICENSE)
+[![AGPL-3.0 licence](https://img.shields.io/badge/licence-AGPL--3.0-0a1630)](LICENSE)
 
 [Control](#juega-con-un-control) • [Teclado](#o-con-el-teclado) • [Trucos](#ya-que-estás-aquí) • [Lo que viene](#lo-que-viene) • [Instalarlo](#para-correrlo-en-tu-computadora) • [Licencia](#licencia-y-créditos)
 
@@ -46,6 +46,10 @@ Un remate es un solo toque, cuando la flecha del piso se pone verde. A tiempo sa
 
 El juego te enseña las teclas en cuanto tocas una. Se fija en dónde está la tecla, así que en un teclado francés corres con ZQSD.
 
+## Reclama tu bandera
+
+Elige tu país en la pantalla de inicio y el equipo se viste con sus colores. Juegas con ese país, con su himno antes del partido, y te llevas una tarjeta para compartir.
+
 ## Ya que estás aquí
 
 - Manda al central de señuelo. Si el bloqueador salta con él, tu punta ataca contra un hombre menos. Si lo haces siempre, dejan de creerte.
@@ -55,9 +59,6 @@ El juego te enseña las teclas en cuanto tocas una. Se fija en dónde está la t
 
 ## Lo que viene
 
-- Los dos equipos cantan su himno, y una moneda decide el saque y el lado.
-- Un tutorial te enseña las jugadas avanzadas una por una.
-- Saques nuevos, con efecto y uno corto que cae delante de los receptores.
 - Cámaras que se acercan más a la jugada.
 - Una rápida más rápida por el centro, con el acomodador y el atacante en el aire a la vez.
 
@@ -75,6 +76,6 @@ Después abre http://127.0.0.1:8765/. Añade `?auto` a la dirección para ver a 
 
 ## Licencia y créditos
 
-El código tiene la [licencia MIT](LICENSE). Puedes usarlo, cambiarlo y compartirlo si conservas el aviso.
+Copyright (C) 2026 [encarv](https://github.com/encarv). El código tiene la [licencia AGPL-3.0](LICENSE). Puedes usarlo, cambiarlo y compartirlo. Si publicas tu propia versión, también en línea, compartes su código con la misma licencia. El nombre y el logo de Remate no están incluidos, así que ponle los tuyos. La versión 0.1 salió con licencia MIT y la conserva.
 
-Lo dibuja [Three.js](https://threejs.org) (licencia MIT). Los cuerpos y la ropa son de [MakeHuman](https://static.makehumancommunity.org/) y los sonidos están [en esta lista](assets/sounds/CREDITS.md), todo CC0. Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+Lo dibuja [Three.js](https://threejs.org) (licencia MIT). Los cuerpos y la ropa son de [MakeHuman](https://static.makehumancommunity.org/). Las cabezas de los jugadores son de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), modificadas ([licencia MIT](ROCKETBOX-LICENSE)). Los sonidos están [en esta lista](assets/sounds/CREDITS.md), casi todo CC0 o de dominio público. Las banderas son de [flag-icons](https://github.com/lipis/flag-icons) (licencia MIT). Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

@@ -4,15 +4,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { PILE, POINT, serverOf, TALL } from './sim.js';
+import { habitOf, PILE, POINT, ritual, serverOf, TALL } from './sim.js';
 import { facing, KIT, LIBERO, NUMBER } from './athletes.js';
 import { TEAMS, clubOf } from './teams.js';
 
 const { clamp, smoothstep } = THREE.MathUtils;
+// The lining of the mouth is painted pink, and looked like a tongue out.
+export const DARK_MOUTH = ['#include <map_fragment>', '#include <map_fragment>\nif (length((vMapUv - vec2(0.862, 0.927)) / vec2(0.108, 0.072)) < 1.0) diffuseColor.rgb = vec3(0.05, 0.008, 0.008);'];
 const css = (c) => `#${c.toString(16).padStart(6, '0')}`;
-const SKIN = [0xeccdb8, 0xb98a6c, 0xf2d8c6, 0x8a5f48, 0xd9b094, 0xc79a7c]; // over the picture of the skin
-const HAIR = [0xffffff, 0x4a4038, 0xd8b48a, 0x2c2622, 0x8a7460, 0xb09070];
-
 const FPS = 60;
 // Seconds from the start of each clip to the ball, and where the ball is then: to his left, up and ahead.
 const LEAD = { spike: 0.95, block: 0.95, receive: 0.75, dive: 0.6, lunge: 0.6, side_left: 0.6, side_right: 0.6, reach_left: 0.6, reach_right: 0.6, kneel: 0.6, high: 0.6, stagger: 0.6, drop: 0.6, set: 0.75, set_back: 0.75, set_jump: 0.95, serve_float: 1.15, serve_jump: 1.75 };
@@ -23,12 +22,14 @@ const TOUCH = {
 const RUN_SPEED = 4.16, SHUFFLE_SPEED = 2.2; // at which the recorded feet do not slide
 const TAKE_OFF = 0.4; // every clip with a jump leaves the floor this long before the ball
 
-const clips = {}, stance = {}, joy = {};
-let names, HIPS, N, LEGS, ARMS;
+const clips = {};
+export const stance = {}, joy = {}, pictures = {};
+export let names, ARMS;
+let HIPS, N, LEGS;
 
 // A pose is one array: four numbers a bone, then the place of the hips.
-const blank = () => new Float32Array(N * 4 + 3);
-function mix(out, to, w, from = 0, end = N) { // out moves toward `to` by w
+export const blank = () => new Float32Array(N * 4 + 3);
+export function mix(out, to, w, from = 0, end = N) { // out moves toward `to` by w
   for (let i = from * 4; i < end * 4; i += 4) {
     const s = out[i] * to[i] + out[i + 1] * to[i + 1] + out[i + 2] * to[i + 2] + out[i + 3] * to[i + 3] < 0 ? -w : w;
     let l = 0;
@@ -59,7 +60,7 @@ function read(bones) {
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 // Turns a bone by a rotation of the room, whatever its parents do.
-function turn(bone, q) {
+export function turn(bone, q) {
   bone.parent.getWorldQuaternion(qa);
   bone.quaternion.premultiply(qc.copy(qa).invert().multiply(q).multiply(qa));
   bone.updateWorldMatrix(false, true);
@@ -115,6 +116,11 @@ function bake(gltf) {
     sad: make('serve_float', [[0.14, -1, 0], [0.02, -1, 0.15]], [[-0.14, -1, 0], [-0.02, -1, 0.15]], 0.4),
     ouch: make('serve_float', [[0.85, 0.45, 0.3], [-0.75, 0.4, -0.1]], [[-0.85, 0.45, 0.3], [0.75, 0.4, -0.1]], 0.3), // hands on his head
   });
+  // The referees' signals and what a coach does, by the names of the poses in bench.glb: x to the side, y up, z ahead, his left arm then his right.
+  const DOWN = [[0.2, -1, 0.02], [0.08, -1, 0.2]], ALONG = [[1, 0.02, 0.1], [1, 0.04, 0.12]], flip = (arm) => arm.map(([x, y, z]) => [-x, y, z]);
+  for (const [name, l, r] of [['left', ALONG, DOWN], ['right', DOWN, ALONG], ['out', [[0.35, -0.6, 0.4], [0.05, 1, 0.12]]], ['in', DOWN, [[0.3, -0.6, 0.8], [0.25, -0.65, 0.8]]], ['touch', [[0.15, -0.55, 0.55], [-0.1, 1, 0.15]], [[0.4, -0.1, 0.75], [-0.95, 0.45, 0.25]]],
+    ['up', [[0.5, 0.6, 0.3], [0.1, 1, 0.1]]], ['up2', [[0.6, 0.4, 0.35], [-0.2, 1, 0.15]]], ['mad', [[0.75, 0.3, 0.55], [0.1, 1, 0.5]]], ['mad2', [[0.45, -0.9, 0.35], [0.1, -0.1, 0.9]]], ['open', [[0.1, -0.8, 0.45], [-0.1, 0.45, 0.95]]], ['shut', [[0.1, -0.8, 0.45], [-0.8, 0.4, 0.85]]],
+    ['two', [[0.22, -0.88, 0.4], [-0.32, 0.12, 0.95]]], ['arm', [[0.35, -0.85, 0.25], [-0.1, -0.5, 0.8]], [[0.1, -0.35, 0.95], [-0.05, 0.12, 1]]], ['hip', [[0.3, -0.9, 0.35], [-0.2, -0.35, 0.9]], [[0.25, -0.95, -0.2], [0.02, -0.9, 0.35]]]]) stance['do_' + name] = make('serve_float', l, flip(r ?? l));
   // Together after a point. Each is made on straight legs and on bent ones, so that a bounce comes from the knees.
   ARMS = names.map((n, i) => (/clavicle|arm|hand|index|middle|ring|pinky|thumb/.test(n) ? i : -1)).filter((i) => i >= 0);
   const glad = (l, r = l.map(([x, y, z]) => [-x, y, z])) => ['serve_float', 'receive'].map((from) => make(from, l, r));
@@ -122,6 +128,11 @@ function bake(gltf) {
     hug: glad([[0.9, -0.25, 0.3], [0.8, 0.15, 0.5]]), // arms over the shoulders of the two beside him
     hold: glad([[0.5, -0.35, 0.85], [-0.2, 0.15, 1]]), // round the one who scored
     apart: glad([[0.32, -0.9, 0.3], [-0.3, 0.35, 0.9]]), clap: glad([[0.16, -0.88, 0.45], [-0.8, 0.35, 0.55]]),
+    line: glad([[0.2, -0.95, 0.2], [-0.66, -0.55, 0.5]]), // his hands together in front of him
+    heart: glad([[0.2, -1, -0.05], [0.08, -1, 0.25]], [[-0.3, -0.85, 0.35], [0.8, 0.5, 0.42]]), // his right hand on it, for the anthem
+    hi: glad([[0.2, -1, -0.05], [0.08, -1, 0.25]], [[-0.55, -0.25, 0.4], [-0.32, 0.95, 0.25]]), hi2: glad([[0.2, -1, -0.05], [0.08, -1, 0.25]], [[-0.55, -0.25, 0.4], [0.18, 0.95, 0.25]]),
+    flag: glad([[0.2, -1, -0.05], [0.08, -1, 0.25]], [[-0.4, -0.75, 0.45], [-0.12, 0.8, 0.6]]), flag2: glad([[0.2, -1, -0.05], [0.08, -1, 0.25]], [[-0.4, -0.65, 0.5], [0.12, 0.85, 0.5]]),
+    pole: glad([[0.72, -0.62, 0.3], [0.5, 0.42, 0.75]], [[-0.34, -0.9, 0.05], [0.5, -0.5, 0.55]]), // the flag in his left hand, the other on his hip
     roar: glad([[0.6, -0.8, 0], [-0.1, 0.5, 0.85]]),
     low: glad([[0.4, -0.85, 0.1], [0, 0.35, 0.95]], [[-0.35, -0.75, 0.35], [0.05, 0.6, 0.8]]), high: glad([[0.4, -0.85, 0.1], [0, 0.35, 0.95]], [[-0.35, 0.45, 0.8], [0.1, 1, 0.2]]),
   });
@@ -213,66 +224,149 @@ function build(m, by) { // every piece changes the same, so none comes through a
 
 // Puts everybody in the colours, the name and the looks of his club: `home` is the team that plays at home.
 export function wear(athletes, home) {
-  athletes.forEach(({ p, parts }, i) => {
-    const club = clubOf(p.team, home), who = i % NUMBER.length, look = (club * 3 + who) % 6;
-    const kit = { ...KIT[club], ...(p.role === 'L' ? LIBERO[club] : {}) };
-    parts.body.color.set(SKIN[look]);
-    for (const m of parts.hair) m.color.set(HAIR[(look + club) % 6]);
-    parts.jersey.map?.dispose();
-    parts.jersey.map = shirt(kit, NUMBER[who], TEAMS[club].squad[who]);
-    parts.shorts.map = club ? null : parts.cloth;
-    parts.shorts.color.set(club ? kit.shorts : 0xffffff);
-    parts.shorts.needsUpdate = true;
+  athletes.forEach((a, i) => {
+    const club = clubOf(a.p.team, home), who = i % NUMBER.length;
+    dress(a, heads[cast(club)[who]], club, { ...KIT[club], ...(a.p.role === 'L' ? LIBERO[club] : {}) }, who);
   });
+}
+// Which seven of the men play for a club. A country has its own mix of those who do not play for the other side, always the same one.
+const MEN = 21, SEVEN = NUMBER.length;
+function cast(club) {
+  const { name, crest } = TEAMS[club], all = Array.from({ length: MEN }, (_, n) => n);
+  if (crest) return all.slice(club * SEVEN, (club + 1) * SEVEN);
+  const luck = (n) => { let h = n + 1; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 0x5bd1e995) ^ (h >>> 13); return h >>> 0; };
+  return all.filter((n) => Math.floor(n / SEVEN) !== 1 - club).sort((a, b) => luck(a) - luck(b)).slice(0, SEVEN);
+}
+function dress({ parts, pieces }, man, club, kit, who) { // `who` is the player of the club whose shirt it is
+  parts.body.map = pictures[man.skin];
+  parts.body.color.setRGB(...man.tint);
+  Object.assign(parts.face, man.look);
+  pieces.face.geometry = man.face;
+  pieces.hair.visible = !!man.hair;
+  if (man.hair) {
+    pieces.hair.geometry = man.hair;
+    parts.hair.map = man.strands;
+  }
+  parts.jersey.map?.dispose();
+  parts.jersey.map = shirt(kit, NUMBER[who], TEAMS[club].squad[who]);
+  parts.shorts.map = kit.cloth ? parts.cloth : null;
+  parts.shorts.color.set(kit.cloth ? 0xffffff : kit.shorts);
+  parts.shorts.needsUpdate = true;
+}
+
+// The collar was cut along the triangles of the body and looked torn: its edge, and the ring beside it, are drawn smooth.
+function hem(geo) {
+  const at = geo.attributes.position, index = geo.index, spots = new Map(), of = [], place = [], sides = new Map(), next = [];
+  for (let i = 0; i < at.count; i++) {
+    const key = [at.getX(i), at.getY(i), at.getZ(i)].map((v) => Math.round(v * 5e3)).join();
+    if (!spots.has(key)) { spots.set(key, place.length); place.push(new THREE.Vector3().fromBufferAttribute(at, i)); next.push(new Set()); }
+    of[i] = spots.get(key);
+  }
+  for (let i = 0; i < index.count; i += 3) for (const [p, q] of [[0, 1], [1, 2], [2, 0]]) {
+    const a = of[index.getX(i + p)], b = of[index.getX(i + q)], key = a < b ? `${a},${b}` : `${b},${a}`;
+    sides.set(key, (sides.get(key) ?? 0) + 1);
+    next[a].add(b);
+    next[b].add(a);
+  }
+  const edge = new Set([...sides].filter(([, n]) => n === 1).flatMap(([key]) => key.split(',').map(Number)).filter((v) => place[v].y > 1.52));
+  const beside = new Set([...edge].flatMap((v) => [...next[v]]).filter((v) => !edge.has(v)));
+  for (const ring of [edge, beside]) for (let k = 0; k < 40; k++) {
+    const to = [...ring].map((v) => { const by = [...next[v]].filter((w) => ring.has(w)); return by.length > 1 ? by.reduce((sum, w) => sum.add(place[w]), new THREE.Vector3()).divideScalar(by.length).lerp(place[v], 0.4) : place[v]; });
+    [...ring].forEach((v, i) => { place[v] = to[i]; });
+  }
+  for (let i = 0; i < at.count; i++) if (edge.has(of[i]) || beside.has(of[i])) at.setXYZ(i, ...place[of[i]]);
+  at.needsUpdate = true;
+}
+
+// The heads: real men, made by men.py. Each is a skin and his loose hair, hung on the spine, the neck and the head of our body,
+// with the faces he can make. `at` is the place between the eyes of our own model, `bones` the three he hangs on.
+const SIZE = 1.1; // theirs are 1.8 m tall, ours 2
+const COLLAR = 1.735, BARE = 1.8; // above this height the body is his own head's. Our neck stays, since it fits the collar, and goes up into his
+let heads = [], body = null;
+async function loadHeads(at, bones) {
+  const loader = new THREE.TextureLoader(), load = async (name, color, flipY = true) => Object.assign(await loader.loadAsync(`./assets/skins/${name}.webp`), { colorSpace: color ? THREE.SRGBColorSpace : THREE.NoColorSpace, flipY, anisotropy: 4 });
+  await Promise.all(['skin-dark', 'skin-brown', 'skin-tan', 'skin-light'].map(async (name) => { pictures[name] = await load(name, true, false); }));
+  heads = await Promise.all(Array.from({ length: MEN }, async (_, n) => {
+    const data = await (await fetch(`./assets/models/men/${n}.bin`)).arrayBuffer(), long = new DataView(data).getUint32(0, true), man = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, long)));
+    let from = 4 + long;
+    const take = (Type, count) => { const a = new Type(data, from, count); from += Math.ceil(a.byteLength / 4) * 4; return a; };
+    const shape = ([points, corners]) => {
+      const g = new THREE.BufferGeometry(), place = take(Int16Array, points * 3);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(place, (v, i) => v / 2e4 * SIZE + at.getComponent(i % 3)), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(take(Int8Array, points * 3), 3, true));
+      g.setAttribute('uv', new THREE.BufferAttribute(take(Uint16Array, points * 2), 2, true));
+      const hold = take(Uint8Array, points * 3), weight = new Float32Array(points * 4), on = new Uint16Array(points * 4);
+      for (let i = 0; i < points; i++) for (let k = 0; k < 3; k++) { weight[i * 4 + k] = hold[i * 3 + k] / 255; on[i * 4 + k] = bones[k]; }
+      g.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(on, 4));
+      g.setIndex(new THREE.BufferAttribute(take(Uint16Array, corners), 1));
+      const all = take(Int16Array, points * 3 * man.faces.length);
+      g.morphTargetsRelative = true;
+      g.morphAttributes.position = man.faces.map((name, f) => Object.assign(new THREE.Float32BufferAttribute(Float32Array.from(all.subarray(f * points * 3, (f + 1) * points * 3), (v) => v / 2e4 * SIZE), 3), { name }));
+      return g;
+    };
+    const face = shape(man.face), hair = man.hair && shape(man.hair);
+    const [map, normalMap, roughnessMap, strands] = await Promise.all([load(`man-${n}`, true), load(`man-relief-${n}`), load(`man-shine-${n}`), hair && load(`man-hair-${n}`, true)]);
+    return { ...man, face, hair, look: { map, normalMap, roughnessMap }, strands };
+  }));
 }
 
 export async function loadPlayers(scene, people) {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/models/player-real.glb');
-  const smile = new Int16Array(await (await fetch('./assets/models/smile.bin')).arrayBuffer());
-  gltf.scene.traverse((o) => { // a fourth face, beside the three of the model
-    if (o.morphTargetDictionary?.blink === undefined) return;
-    const { morphAttributes: faces } = o.geometry;
-    faces.position.push(new THREE.Float32BufferAttribute(Float32Array.from(smile, (v) => v / 1e5), 3));
-    delete faces.normal;
-    o.morphTargetDictionary.smile = o.morphTargetInfluences.push(0) - 1;
-  });
   gltf.scene.updateMatrixWorld(true);
-  // His upper teeth, a curved strip behind the lips. The body has none, and an open mouth looked like a tongue out.
-  const teeth = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.028, 0.011, 12, 1, true, -0.95, 1.9), new THREE.MeshStandardMaterial({ name: 'teeth', color: 0xf3efe6, roughness: 0.35, side: THREE.DoubleSide }));
-  teeth.scale.z = 1.5;
-  teeth.position.set(0, 1.7815, 0.1155);
-  teeth.updateMatrixWorld();
-  gltf.scene.getObjectByName('head').attach(teeth);
+  const mesh = (what) => { let found; gltf.scene.traverse((o) => { if (o.isMesh && what.test(o.material.name)) found = o; }); return found; };
+  const eyes = mesh(/low-poly/).geometry, skin = mesh(/body/), { geometry } = skin;
+  eyes.computeBoundingBox();
+  await loadHeads(eyes.boundingBox.getCenter(new THREE.Vector3()), ['spine_03', 'neck_01', 'head'].map((name) => skin.skeleton.bones.findIndex((b) => b.name === name)));
+  const keep = [], spot = geometry.attributes.position, { index } = geometry;
+  for (let i = 0; i < index.count; i += 3) { // the body without its own head and neck
+    const three = [0, 1, 2].map((k) => index.getX(i + k));
+    if (three.every((v) => spot.getY(v) < BARE && (spot.getY(v) < COLLAR || spot.getZ(v) < 0.1)) || three.some((v) => Math.abs(spot.getX(v)) > 0.16)) keep.push(...three);
+  }
+  geometry.setIndex(keep);
+  for (let i = 0; i < spot.count; i++) {
+    const x = spot.getX(i), y = spot.getY(i), less = 1 - 0.6 * smoothstep(y, COLLAR, BARE);
+    if (y > COLLAR && Math.abs(x) < 0.16) spot.setXYZ(i, x * less, y, spot.getZ(i) * less);
+  }
+  geometry.morphAttributes = {};
+  for (const old of [/low-poly/, /eyebrow/, /short02/].map(mesh)) old.removeFromParent();
+  gltf.scene.traverse((o) => { if (o.material?.name === 'jersey') hem(o.geometry); });
   const headRest = gltf.scene.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion()).invert();
   bake(gltf);
-  gltf.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const cut = /short02|eyebrow/.test(o.material.name); // the export marks everything see-through, only these are
-    Object.assign(o.material, { transparent: false, depthWrite: true, alphaTest: cut ? 0.4 : 0, side: cut ? THREE.DoubleSide : THREE.FrontSide });
-  });
-  const athletes = people.map((p, i) => {
-    const model = clone(gltf.scene), bone = {}, faces = [], parts = { hair: [] };
-    model.scale.setScalar(p.height / TALL);
+  gltf.scene.traverse((o) => { if (o.isMesh) Object.assign(o.material, { transparent: false, depthWrite: true, alphaTest: 0, side: THREE.FrontSide }); }); // the export marks everything see-through
+  body = (lean) => { // one more of him, to be dressed
+    const model = clone(gltf.scene), bone = {}, pieces = {}, parts = { face: new THREE.MeshStandardMaterial(), hair: new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.3, alphaTest: 0.35, alphaToCoverage: true, side: THREE.DoubleSide }) };
     let skeleton;
     model.traverse((o) => {
       if (o.isBone) bone[o.name] = o;
       if (!o.isMesh) return;
-      o.skeleton = skeleton ??= o.skeleton; // the clone gives each of the eight pieces its own copy of the same one
-      o.castShadow = !/short02|eyebrow|low-poly|pads/.test(o.material.name); // the body's shadow covers theirs
+      o.skeleton = skeleton ??= o.skeleton; // the clone gives each piece its own copy of the same one
+      o.castShadow = !/pads/.test(o.material.name); // the body's shadow covers theirs
       o.receiveShadow = true;
       o.frustumCulled = false; // the posed body leaves the box measured at rest
-      if (o.morphTargetDictionary?.blink !== undefined) faces.push(o);
       const m = o.material = o.material.clone();
-      build(m, BUILD[i % NUMBER.length]);
-      if (/body/.test(m.name)) { parts.body = m; m.roughness = 0.6; }
-      else if (/short02|eyebrow/.test(m.name)) parts.hair.push(m);
+      build(m, lean);
+      if (/body/.test(m.name)) { parts.body = m; pieces.body = o; m.roughness = 0.6; }
       else if (m.name === 'jersey') { parts.jersey = m; m.map = null; }
       else if (m.name === 'shorts') { parts.shorts = m; parts.cloth = m.map; }
     });
+    for (const part of ['face', 'hair']) { // his lashes are hair, so both blink
+      const o = pieces[part] = new THREE.SkinnedMesh(heads[2].hair, parts[part]);
+      pieces.body.parent.add(o);
+      o.position.copy(pieces.body.position); o.quaternion.copy(pieces.body.quaternion); o.scale.copy(pieces.body.scale);
+      o.bind(skeleton, pieces.body.bindMatrix);
+      Object.assign(o, { castShadow: true, receiveShadow: true, frustumCulled: false });
+    }
+    const faces = [pieces.face, pieces.hair];
+    return { model, parts, pieces, bone, bones: names.map((n) => bone[n]), faces };
+  };
+  const athletes = people.map((p, i) => {
+    const he = body(BUILD[i % NUMBER.length]), { model, bone } = he;
+    model.scale.setScalar(p.height / TALL);
     bone.head.scale.setScalar((TALL / p.height) ** 0.7); // heads differ less than heights, which is how the eye tells a tall man from a near one
     scene.add(model);
     return {
-      p, model, parts, bone, bones: names.map((n) => bone[n]), faces, headRest, yaw: p.team ? 0 : Math.PI, px: p.x, pz: p.z, act: null, actAt: -9, knockedAt: -9, hitAt: -9, stand: false, shot: '',
+      ...he, p, headRest, yaw: p.team ? 0 : Math.PI, px: p.x, pz: p.z, act: null, actAt: -9, knockedAt: -9, hitAt: -9, stand: false, shot: '',
       key: '', since: 9, fade: 0.2, out: stance.ready.slice(), want: blank(), side: blank(), gap: blank(), step: i / 14, strafe: i / 14,
       play: null, jumpAt: -9, blocked: false, was: false, offX: 0, offZ: 0, hop: 0, lean: 0, smile: 0, glad: blank(), ahead: 0, left: 0, across: 0, dribble: 0, neck: 0.85, gazeYaw: 0, gazePitch: 0, lungs: i, tired: 0, blinkAt: Math.random() * 3,
     };
@@ -289,6 +383,12 @@ function choose(a, g, speed) {
   const { p } = a, plan = g.plan, now = g.time, walking = speed > (a.key.startsWith('move') ? 0.25 : 0.5);
   const still = (key, fade = 0.3) => (walking ? { move: true, base: key } : { key, pose: stance[key], fade });
   const clip = (name, beat, more) => ({ key: name + (more?.id ?? ''), clip: name, t: beat + LEAD[name], beat, fade: 0.14, ...more });
+  if (g.show) { // before the match and between sets: show.js moves them
+    a.play = null;
+    if (walking || !p.sings) return still('rest');
+    a.glad.set(joy[p.sings][0]);
+    return { key: p.sings, pose: a.glad, fade: 0.5, sing: p.loud ? g.show.voice : null };
+  }
   if (p.bench) { a.play = null; return still('rest'); }
   if (p.dive?.face) { a.play = null; return { key: 'ouch', pose: stance.ouch, fade: 0.1, yaw: p.dive.yaw }; }
   if (p.dive) {
@@ -316,7 +416,18 @@ function choose(a, g, speed) {
     const after = a.shot === 'tip' && beat > 0 ? (beat < 0.3 ? beat * 0.35 : beat - 0.195) : a.shot === 'placed' && beat > 0 ? Math.min(beat * 0.6, 0.42) + Math.max(0, beat - 0.7) : beat;
     return { ...clip(a.serve ? (a.stand ? 'serve_float' : 'serve_jump') : 'spike', after), beat, goal: Math.abs(beat) < 0.3 ? g.ball : null };
   }
-  if (serving) return still('hold');
+  if (serving) { // what he does with the ball before he throws it, each his own way
+    const { phase, u } = ritual(g), yaw = Math.PI * (p.team ? 0 : 1) + habitOf(p).turned;
+    if (phase === 'wind') { // down beside his hip, his weight going back, then up
+      const w = Math.sin(Math.min(1, u * 1.15) * Math.PI);
+      a.glad.set(stance.do_two);
+      mix(a.glad, stance.do_hip, w);
+      if (u > 0.6) mix(a.glad, stance.do_arm, (u - 0.6) / 0.4);
+      return { key: 'wind', pose: a.glad, fade: 0.18, yaw, lean: 0.22 * w };
+    }
+    if (phase !== 'bounce' && !walking) return { key: phase, pose: stance['do_' + phase] ?? stance.hold, fade: 0.35, yaw, lean: 0.04 };
+    return walking ? still('hold') : { ...still('hold'), yaw };
+  }
 
   // A jump at the net runs on the clock of the jump, since nobody knows yet when the ball comes.
   if (p.air && !a.was) { a.jumpAt = now; a.blocked = p.blocking; }
@@ -490,6 +601,8 @@ export function animate(a, g, dt) {
   live(a, g, c, dt, speed);
 }
 
+// The lower teeth follow the jaw.
+
 // Breath, eyes on the ball, blinks and effort.
 function live(a, g, c, dt, speed) {
   const { p, bone, faces } = a, b = g.ball, now = g.time;
@@ -505,8 +618,8 @@ function live(a, g, c, dt, speed) {
   // The eyes lock on the ball, the neck takes a third of the turn, and the head arrives a little late.
   const head = bone.head.getWorldPosition(v2), dx = b.x - head.x, dz = b.z - head.z, flat = Math.hypot(dx, dz), away = g.state === 'point' || g.state === 'over';
   const aside = Math.atan2(dx, dz) - a.yaw;
-  const yaw = away ? glad * 0.55 * Math.sin(now * 1.4 + p.idx * 2.3) : clamp(Math.atan2(Math.sin(aside), Math.cos(aside)), -1.15, 1.15) * Math.min(1, flat / 0.35);
-  const pitch = away ? (p.team === g.server ? 0.05 - 0.15 * glad * (c.key === 'roar') : 0.3) : clamp(-Math.atan2(b.y - head.y - 0.1, Math.max(0.25, flat)), -0.85, 0.6);
+  const yaw = g.show ? 0 : away ? glad * 0.55 * Math.sin(now * 1.4 + p.idx * 2.3) : clamp(Math.atan2(Math.sin(aside), Math.cos(aside)), -1.15, 1.15) * Math.min(1, flat / 0.35);
+  const pitch = g.show ? (p.sings ? -0.2 : -0.05) : away ? (p.team === g.server ? 0.05 - 0.15 * glad * (c.key === 'roar') : 0.3) : clamp(-Math.atan2(b.y - head.y - 0.1, Math.max(0.25, flat)), -0.85, 0.6);
   const late = 1 - Math.exp(-dt * 11);
   a.gazeYaw += (yaw - a.gazeYaw) * late;
   a.gazePitch += (pitch - a.gazePitch) * late;
@@ -519,11 +632,19 @@ function live(a, g, c, dt, speed) {
     turn(bone[n], qb.setFromAxisAngle(axis, nodBy * share));
   }
 
-  if (now > a.blinkAt + 0.16 || now < a.blinkAt - 5) a.blinkAt = now + 1.4 + Math.random() * 2.6;
+  if (now > a.blinkAt + 0.3 || now < a.blinkAt - 6) a.blinkAt = now + (Math.random() < 0.15 ? 0.05 : 1.5 + Math.random() * 3); // now and then twice
+  const lids = smoothstep(now, a.blinkAt, a.blinkAt + 0.07) * (1 - smoothstep(now, a.blinkAt + 0.12, a.blinkAt + 0.27)); // down fast, up slower
+  // Two or three of them sing (`p.loud`), the others listen with their lips together, as a real team does.
+  const { sing } = c, own = (Math.sin(p.height * 777 + p.n * 5) + 1) / 2, wide = sing ? sing.open * p.loud : 0;
+  a.voice ??= { aa: 0, oo: 0, ee: 0, feel: 0 };
+  for (const v of ['aa', 'oo', 'ee']) a.voice[v] += ((sing?.vowel === v ? wide * { aa: 0.75, oo: 0.85, ee: 0.42 }[v] : 0) - a.voice[v]) * (1 - Math.exp(-dt * 20));
+  a.voice.feel += ((g.show && p.sings ? 0.6 : 0) - a.voice.feel) * (1 - Math.exp(-dt * 4));
   for (const { morphTargetInfluences: m, morphTargetDictionary: d } of faces) {
-    m[d.blink] = Math.max(0, 1 - Math.abs(now - a.blinkAt - 0.07) / 0.07);
+    m[d.blink] = Math.max(lids, sing?.long && p.loud < 0.9 ? 0.9 : 0);
+    for (const v in a.voice) m[d[v]] = a.voice[v];
     m[d.effort] = effort;
     m[d.smile] = a.smile * (1 - effort);
-    m[d.breath] = Math.max(c.mouth ?? 0, a.tired * (0.35 + 0.4 * Math.sin(a.lungs)) * (1 - effort));
+    m[d.breath] = sing ? 0 : Math.max(c.mouth ?? 0, a.tired * (0.35 + 0.4 * Math.sin(a.lungs)) * (1 - effort));
   }
 }
+

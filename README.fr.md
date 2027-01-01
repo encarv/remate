@@ -16,7 +16,7 @@ Gratuit dans votre navigateur, à la manette ou au clavier. Sur téléphone, on 
 [![Latest version](https://img.shields.io/github/v/release/encarv/remate?label=version&color=0a1630)](https://github.com/encarv/remate/releases)
 [![Last commit](https://img.shields.io/github/last-commit/encarv/remate?color=0a1630)](https://github.com/encarv/remate/commits/main)
 [![Made with Three.js](https://img.shields.io/badge/made_with-Three.js-0a1630)](https://threejs.org)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-0a1630)](LICENSE)
+[![AGPL-3.0 licence](https://img.shields.io/badge/licence-AGPL--3.0-0a1630)](LICENSE)
 
 [Manette](#prenez-une-manette) • [Clavier](#ou-jouez-au-clavier) • [Astuces](#pendant-que-vous-y-êtes) • [La suite](#la-suite) • [Installer](#le-lancer-sur-votre-ordinateur) • [Licence](#licence-et-crédits)
 
@@ -46,6 +46,10 @@ Un smash se joue en un seul appui, quand la flèche au sol devient verte. À tem
 
 Le jeu vous montre les touches dès que vous en pressez une. Il regarde la position de la touche, donc sur un clavier français vous courez avec ZQSD.
 
+## Choisissez votre drapeau
+
+Choisissez votre pays sur l'écran d'accueil et l'équipe enfile ses couleurs. Vous jouez pour ce pays, avec son hymne avant le match, et vous avez une carte à partager.
+
 ## Pendant que vous y êtes
 
 - Envoyez le central en leurre. Si leur contreur saute avec lui, votre ailier attaque face à un homme de moins. Si vous le faites à chaque fois, ils n'y croient plus.
@@ -55,9 +59,6 @@ Le jeu vous montre les touches dès que vous en pressez une. Il regarde la posit
 
 ## La suite
 
-- Les deux équipes chantent leur hymne, et une pièce décide du service et du côté.
-- Un tutoriel vous apprend les combinaisons une par une.
-- De nouveaux services, avec de l'effet, et un court qui tombe devant les réceptionneurs.
 - Des caméras plus proches de l'action.
 - Une fixe plus rapide au centre, avec le passeur et l'attaquant en l'air en même temps.
 
@@ -75,6 +76,6 @@ Ouvrez ensuite http://127.0.0.1:8765/. Ajoutez `?auto` à l'adresse pour regarde
 
 ## Licence et crédits
 
-Le code est sous [licence MIT](LICENSE). Vous pouvez l'utiliser, le modifier et le partager si vous gardez la mention.
+Copyright (C) 2026 [encarv](https://github.com/encarv). Le code est sous [licence AGPL-3.0](LICENSE). Vous pouvez l'utiliser, le modifier et le partager. Si vous publiez votre propre version, en ligne aussi, vous partagez son code sous la même licence. Le nom et le logo Remate n'en font pas partie, donnez donc les vôtres à votre version. La version 0.1 est sortie sous licence MIT et la garde.
 
-[Three.js](https://threejs.org) le dessine (licence MIT). Les corps et les vêtements viennent de [MakeHuman](https://static.makehumancommunity.org/) et les sons sont [dans cette liste](assets/sounds/CREDITS.md), le tout en CC0. Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+[Three.js](https://threejs.org) le dessine (licence MIT). Les corps et les vêtements viennent de [MakeHuman](https://static.makehumancommunity.org/). Les têtes des joueurs viennent de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), modifiées ([licence MIT](ROCKETBOX-LICENSE)). Les sons sont [dans cette liste](assets/sounds/CREDITS.md), presque tous en CC0 ou dans le domaine public. Les drapeaux sont ceux de [flag-icons](https://github.com/lipis/flag-icons) (licence MIT). Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

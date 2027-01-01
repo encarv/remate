@@ -1,6 +1,5 @@
 // The hall: floor, court, net, stands and lights.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,6 +8,7 @@ import { KIT } from './athletes.js';
 import { SPONSORS, FLOOR, SIGN, COACH, SHOUTS } from './club.js';
 import { TEAMS, HOST, clubOf } from './teams.js';
 import { buildCrowd } from './crowd.js';
+import { mirrored, plain, varnish } from './post.js';
 
 // Draws a logo in a texture once it has loaded, as large as fits in w by h around cx, cy. `stretch` makes it taller, `ink` one colour.
 function stamp(texture, file, cx, cy, w, h, stretch = 1, ink = null) {
@@ -50,11 +50,11 @@ export function buildGym(scene, renderer) {
   };
   scene.background = new THREE.Color(0x05080e);
   scene.fog = new THREE.Fog(0x05080e, 26, 52);
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.32;
+  scene.environmentIntensity = 1.25;
 
-  scene.add(new THREE.HemisphereLight(0xeaf1ff, 0x8a6a52, 1.25));
-  const key = new THREE.DirectionalLight(0xfff6ea, 2.0);
+  const air = new THREE.HemisphereLight(0xdfeaff, 0x9a7a62, 1);
+  scene.add(air);
+  const key = new THREE.DirectionalLight(0xfff3e2, 2.9);
   key.position.set(-5, 16, 7);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -67,8 +67,10 @@ export function buildGym(scene, renderer) {
   const rim = new THREE.DirectionalLight(0x9cc8ff, 1.7);
   rim.position.set(9, 5, -13); // low, so it catches the players more than the floor
   scene.add(rim);
+  mirrored(air); mirrored(key); mirrored(rim);
 
-  // Rows of floodlights hanging over the far end, each with a painted glow.
+  const painted = []; // the lamps' halos and the boards on the floor, for when the real glow and the mirror are off
+  // Rows of floodlights hanging over the far end.
   const halo = new THREE.SpriteMaterial({
     map: canvasTexture(128, 128, (x) => {
       const f = x.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -80,7 +82,7 @@ export function buildGym(scene, renderer) {
     }),
     blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   });
-  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4.2, 4.6), fog: false });
+  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9.6, 10.8), fog: false });
   for (const z of [-9, -15]) {
     const y = z === -9 ? 9.6 : 9;
     box(22, 0.12, 0.12, 0x2a3442, 0, y + 0.22, z);
@@ -90,14 +92,20 @@ export function buildGym(scene, renderer) {
       const s = new THREE.Sprite(halo);
       s.position.set(i * 2.3, y, z + 0.2);
       s.scale.setScalar(4.2);
+      painted.push(s);
       scene.add(s);
       m.rotation.x = 0.7;
+      mirrored(m);
       scene.add(m);
     }
   }
 
   // Everything around the court that never moves goes in one pile, drawn in one call: { geometry } with its colour on its points.
-  const pile = [], tint = new THREE.Color();
+  // `fixed` stays, and `moving` is what goes to the other side of the court when the teams change ends: tables, benches, the boards along them.
+  const fixed = [[], [], []], moving = [[], [], []], sides = new THREE.Group(), tint = new THREE.Color();
+  let [pile, printed, shines] = fixed;
+  const onto = (to) => { [pile, printed, shines] = to; };
+  scene.add(sides);
   const paint = (geo, color) => {
     const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
     tint.set(color);
@@ -140,7 +148,7 @@ export function buildGym(scene, renderer) {
   const planks = canvasTexture(1024, 1024, (x) => wood(x, 1024, 1024));
   planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
   planks.repeat.set(5, 6);
-  box(HALF_W * 2, 0.1, HALF_L * 2, new THREE.MeshStandardMaterial({ map: floor, roughness: 0.75, envMapIntensity: 0.45 }), 0, -0.05, 0);
+  box(HALF_W * 2, 0.1, HALF_L * 2, varnish(new THREE.MeshStandardMaterial({ map: floor, roughness: 0.6, envMapIntensity: 0.3 }), 0.2), 0, -0.05, 0);
   // The dark surround, lit in the middle, with two sponsors painted behind their end line.
   const SIDE = 8.6, END = 14.5, NEAR = 17.5;
   const around = canvasTexture(1024, 2048, (x) => {
@@ -155,16 +163,15 @@ export function buildGym(scene, renderer) {
   });
   // Stretched, to read from the camera.
   FLOOR.forEach(([file, w, h, stretch], i) => stamp(around, file, i ? 714 : 310, 102, w, h, stretch, '#e4e4e4'));
-  box(SIDE * 2, 0.1, END + NEAR, new THREE.MeshStandardMaterial({ map: around, roughness: 0.9, envMapIntensity: 0.15 }), 0, -0.06, (NEAR - END) / 2);
-  box(46, 0.1, 54, new THREE.MeshStandardMaterial({ map: planks, color: 0x8d8378, roughness: 0.8, envMapIntensity: 0.3 }), 0, -0.08, 0);
+  box(SIDE * 2, 0.1, END + NEAR, varnish(new THREE.MeshStandardMaterial({ map: around, roughness: 0.9, envMapIntensity: 0.15 }), 0.12), 0, -0.06, (NEAR - END) / 2);
+  box(46, 0.1, 54, varnish(new THREE.MeshStandardMaterial({ map: planks, color: 0x8d8378, roughness: 0.8, envMapIntensity: 0.3 }), 0.1), 0, -0.08, 0);
   const LINE = 0.06;
-  for (const x of [-HALF_W, HALF_W]) box(LINE, 0.02, HALF_L * 2, 0xffffff, x, -0.004, 0);
-  for (const z of [-HALF_L, -3, 0, 3, HALF_L]) box(HALF_W * 2 + LINE, 0.02, LINE, 0xffffff, 0, -0.004, z);
+  for (const x of [-HALF_W, HALF_W]) box(LINE, 0.02, HALF_L * 2, 0xd4d4d4, x, -0.004, 0);
+  for (const z of [-HALF_L, -3, 0, 3, HALF_L]) box(HALF_W * 2 + LINE, 0.02, LINE, 0xd4d4d4, 0, -0.004, z);
   // The dashed lines of the rules: the attack line carried on, the coach's line along the court, the ends of the service zone.
   for (const s of [-1, 1]) {
     for (const e of [-1, 1]) {
       for (let i = 0; i < 5; i++) solid(0.18, 0.02, LINE, 0xffffff, s * (HALF_W + 0.29 + i * 0.35), -0.004, e * 3);
-      if (s > 0) for (let i = 0; i < 17; i++) solid(LINE, 0.02, 0.18, 0xffffff, HALF_W + 1.75, -0.004, e * (3.3 + i * 0.35));
       solid(LINE, 0.02, 0.15, 0xffffff, s * HALF_W, -0.004, e * (HALF_L + 0.3));
     }
   }
@@ -189,7 +196,7 @@ export function buildGym(scene, renderer) {
   };
   const net = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF_W * 2 + 0.5, 1, 60, 8),
-    slack(new THREE.MeshBasicMaterial({ map: mesh, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })),
+    slack(new THREE.MeshBasicMaterial({ map: mesh, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })),
   );
   net.position.set(0, NET_H - 0.5, 0);
   scene.add(net);
@@ -218,7 +225,7 @@ export function buildGym(scene, renderer) {
     });
   });
   SPONSORS.forEach(([, file, line], i) => { if (!line) stamp(adverts, file, 512, (i + 0.5) * CELL, 880, 225); });
-  const printed = [], shines = [], BOARD = 3;
+  const BOARD = 3;
   const advert = (which, w, h, tilt, turn, x, y, z) => { // one printed face, its foot at y
     const geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (which + 1 - uv.getY(i)) / SPONSORS.length);
@@ -243,20 +250,26 @@ export function buildGym(scene, renderer) {
   const L = Math.PI / 2;
   boards(5, 0, -END, 0, [0, 2, 6, 2, 0]);
   boards(7, 0, -END - 2.2, 0, [1, 4, 1, 3, 1, 4, 1], 0.25);
+  onto(moving);
   boards(10, -SIDE, 0.6, L, [6, 0, 2, 5, 0, 3]);
   boards(9, -11.6, -1, L, [1, 4, 0, 1, 4, 3], 0.5);
   boards(9, 11.6, -1, -L, [6, 2, 4, 1, 3, 0], 0.25);
+  onto(fixed);
   boards(5, 0, NEAR, Math.PI, [0, 1, 2, 3, 5]);
   [[0, -8], [6, 0], [2, 8]].forEach(([which, x]) => advert(which, 6, 1.8, -0.15, 0, x, 6.4, -25)); // hung over the far stand
 
   // The flags of the two countries over the far stand, and the crest of the home club beside them.
   const silk = new THREE.PlaneGeometry(4.8, 3.2, 24, 1), still = silk.attributes.position.array.slice();
   silk.setAttribute('color', new THREE.BufferAttribute(new Float32Array(still.length), 3));
+  const hung = [], hang = (material, url) => { // nothing to do when it is there already
+    if (material.userData.url === url) return;
+    material.map?.dispose();
+    material.map = Object.assign(new THREE.TextureLoader().load(url), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+    material.userData.url = url;
+  };
   TEAMS.forEach(({ flag }, i) => {
-    const map = new THREE.TextureLoader().load('./assets/logos/' + flag);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    const cloth = new THREE.Mesh(silk, new THREE.MeshBasicMaterial({ map, vertexColors: true, fog: false }));
+    const cloth = new THREE.Mesh(silk, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+    hang(hung[i] = cloth.material, flag);
     cloth.position.set(i ? 14.2 : -14.2, 7.6, -25);
     cloth.frustumCulled = false;
     scene.add(cloth);
@@ -272,9 +285,9 @@ export function buildGym(scene, renderer) {
     position.needsUpdate = color.needsUpdate = true;
   };
   const crest = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({
-    map: new THREE.TextureLoader().load('./assets/logos/' + TEAMS[HOST].crest), transparent: true, color: 0xb0b0b0, fog: false,
+    transparent: true, color: 0xb0b0b0, fog: false,
   }));
-  crest.material.map.colorSpace = THREE.SRGBColorSpace;
+  hang(crest.material, TEAMS[HOST].crest);
   crest.position.set(19.4, 7.4, -25);
   scene.add(crest);
   // The home coach's sign, beside his bench: blue marker on yellow paper, no two letters alike.
@@ -298,12 +311,14 @@ export function buildGym(scene, renderer) {
   }));
   sign.position.set(11.4, 1.62, -0.3); // where his camera sees it
   sign.rotation.set(0, -Math.PI / 2, 0.03);
-  scene.add(sign);
+  sides.add(sign);
 
   // The scorers' table between the two benches, the press table along the other side.
   const TABLE = 9, PRESS = -9.9, RISE = 0.4;
+  onto(moving);
+  for (const e of [-1, 1]) for (let i = 0; i < 17; i++) solid(LINE, 0.02, 0.18, 0xffffff, HALF_W + 1.75, -0.004, e * (3.3 + i * 0.35)); // the coach's line
   solid(0.75, 0.74, 3.9, 0x0d1d47, TABLE, 0.37, 0);
-  solid(0.85, 0.04, 4, 0xe9e9e6, TABLE, 0.76, 0);
+  solid(0.85, 0.04, 4, 0xc4c4c0, TABLE, 0.76, 0);
   advert(3, 2.4, 0.72, 0, -L, TABLE - 0.385, 0.01, 0);
   const cloth = canvasTexture(1024, 64, (x) => {
     for (let u = 0; u < 1024; u++) { // folds
@@ -313,7 +328,8 @@ export function buildGym(scene, renderer) {
   });
   const table = box(0.75, 0.75, 17, new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.95 }), PRESS, RISE + 0.375, -1);
   table.castShadow = true;
-  solid(0.8, 0.03, 17.05, 0xf0eeea, PRESS, RISE + 0.765, -1);
+  sides.add(table);
+  solid(0.8, 0.03, 17.05, 0xc8c6c2, PRESS, RISE + 0.765, -1);
   solid(2.2, RISE, 17.4, 0x15171c, PRESS - 0.55, RISE / 2, -1); // the press sits on a step, to see over the boards
   const laptop = (x, z, way, y = 0) => {
     solid(0.24, 0.02, 0.34, 0x2a2d33, x, y + 0.79, z);
@@ -353,17 +369,18 @@ export function buildGym(scene, renderer) {
     }
     const row = new THREE.Mesh(mergeGeometries(shells), seating[team]);
     row.receiveShadow = true;
-    scene.add(row);
+    sides.add(row);
   }
   const benchOf = (team, club) => { // their bench is on the same side as yours, past the scorers' table
     const e = team ? -1 : 1, kit = KIT[club], bench = [];
     // The one who holds his neighbour back has him on his right, so those two change seats from one bench to the other.
-    const pair = team ? ['sub_slouch', 'sub_look'] : ['sub_look', 'sub_slouch'];
+    const pair = !!team !== left ? ['sub_slouch', 'sub_look'] : ['sub_look', 'sub_slouch'];
     // The far end of the bench is out of his camera, so the best of it sits first.
     ['coach_sit', 'sub_lean', ...pair, 'sub_knees', 'sub_laugh', 'staff_sit'].forEach((who, i) => {
       bench.push([who, TABLE + 0.1, 0, BENCH_Z(team, i), -L, who.startsWith('sub') ? { ...kit, skin: SKINS[(i * 2 + club) % 6], hair: HAIRS[(i + club) % 5] } : who === 'staff_sit' ? { top: kit.jersey, legs: kit.shorts } : {}, team]);
     });
     bench.push([club !== HOST ? 'coach_stand' : COACH.who, TABLE - 0.9, 0, e * 2.9, -L - e * 0.3, club !== HOST ? { hair: HAIRS[3] } : COACH.wear, team]);
+    if (left) for (const one of bench) { one[1] *= -1; one[4] *= -1; }
     return bench;
   };
   ['desk_a', 'desk_b', 'desk_c', 'desk_d'].forEach((who, i) => {
@@ -378,23 +395,31 @@ export function buildGym(scene, renderer) {
     chair(PRESS - 0.72, z, 1, 0x2a2d33, RISE);
     laptop(PRESS - 0.05, z, 1, RISE);
   }
+  onto(fixed);
+  const crew = [];
   [-6, -4.6, -1.6, 1.4, 3.2, 6].forEach((x, i) => { // the ball crew behind their end line
-    cast.push([['staff_sit', 'sub_knees', 'desk_b'][i % 3], x, 0, -END - 1.1, 0, { jersey: 0x2f9e6a, shorts: 0x15181d, top: 0x2f9e6a, legs: 0x15181d, skin: SKINS[i], hair: HAIRS[i % 5] }]);
+    crew.push([['staff_sit', 'sub_knees', 'desk_b'][i % 3], x, 0, -END - 1.1, 0, { jersey: 0x2f9e6a, shorts: 0x15181d, top: 0x2f9e6a, legs: 0x15181d, skin: SKINS[i], hair: HAIRS[i % 5] }]);
     chair(x, -END - 1.1, 0, 0x1246b8);
   });
   const white = { top: 0xffffff, legs: 0x141a2c };
   const officials = [['referee_a', REF + 0.05, DECK, 0, L, white], ['referee_b', HALF_W + 2, 0, 0.5, -L, white]], referees = [];
 
-  scene.add(new THREE.Mesh(mergeGeometries(printed), new THREE.MeshBasicMaterial({ map: adverts, color: 0xc4c4c4 })));
+  const print = new THREE.MeshBasicMaterial({ map: adverts, color: new THREE.Color(1.4, 1.4, 1.4) });
   const shine = new THREE.MeshBasicMaterial({ map: adverts, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  scene.add(new THREE.Mesh(mergeGeometries(shines), shine));
-  const things = new THREE.Mesh(mergeGeometries(pile), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.6 }));
-  things.castShadow = things.receiveShadow = true;
-  scene.add(things);
+  const matt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.6 });
+  for (const [to, [solids, prints, glints]] of [[scene, fixed], [sides, moving]]) {
+    const things = new THREE.Mesh(mergeGeometries(solids), matt);
+    things.castShadow = things.receiveShadow = true;
+    const lit = new THREE.Mesh(mergeGeometries(prints), print), below = new THREE.Mesh(mergeGeometries(glints), shine);
+    mirrored(things);
+    mirrored(lit);
+    painted.push(below);
+    to.add(things, lit, below);
+  }
 
   // The officials and the ball crew are one mesh, and sway a little, each in his own time. Those on a bench have a mesh each: they
   // clap for a point, and for a great one they get up and each does his own number.
-  let home = 0, seat = () => {}; // which team plays at home, and what puts both benches in their places
+  let home = 0, left = false, seat = () => {}; // which team plays at home, and what puts both benches in their places
   const clock = { value: 0 }, players = [], cheers = [{ at: -99 }, { at: -99 }], tempers = [-99, -99]; // each team's last point, and when its coach last got mad
   const PACE = { sub_knees: 9, sub_lean: 11, sub_look: 8, sub_slouch: 8, sub_laugh: 10, staff_sit: 3, coach_sit: 8, coach_stand: 17, [COACH.who]: 17 }; // of his number
   let call = { at: -9 }, lastTouch = '';
@@ -420,10 +445,11 @@ export function buildGym(scene, renderer) {
   };
   // Where one of them is in his celebration. `k` goes from 0 to 1 as he gets up or starts to clap, and back.
   const { smoothstep } = THREE.MathUtils;
-  const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(1024, 320, () => {}), depthTest: false, transparent: true, fog: false, toneMapped: false }));
+  const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(1024, 320, () => {}), depthTest: false, fog: false }));
   bubble.scale.set(3.9, 1.22, 1);
   bubble.position.set(TABLE - 2.1, 2.8, 2.9);
   bubble.renderOrder = 5;
+  plain(bubble.material);
   bubble.visible = false;
   scene.add(bubble);
   let said = -99, before = '';
@@ -471,7 +497,7 @@ export function buildGym(scene, renderer) {
     set('open', clap * (1 - beat));
     set('shut', clap * beat);
     // The coach turns round to his bench. The others only shift on their chairs.
-    man.rotation.y = man.ahead + (man.coach ? up * (man.team ? -2.2 : 2.2) : (1 - k) * 0.06 * Math.sin(now * 0.8));
+    man.rotation.y = man.ahead + (man.coach ? up * (!!man.team !== left ? -2.2 : 2.2) : (1 - k) * 0.06 * Math.sin(now * 0.8));
     if (man.towel) {
       man.towel.visible = up > 0.05;
       man.towel.scale.setScalar(Math.max(0.01, up));
@@ -519,6 +545,7 @@ export function buildGym(scene, renderer) {
       return man;
     };
     referees.push(...officials.map(stand));
+    settle();
     seat = () => {
       for (const man of players.splice(0)) { scene.remove(man); man.geometry.dispose(); man.material.dispose(); }
       [0, 1].flatMap((team) => benchOf(team, clubOf(team, home))).forEach((one, n) => {
@@ -528,22 +555,25 @@ export function buildGym(scene, renderer) {
       });
     };
     seat();
-    const geos = cast.map(([who, x, y, z, turn, wear], n) => {
-      const geo = dress(who, wear), at = geo.attributes.position, sway = new Float32Array(at.count * 2);
-      for (let i = 0; i < at.count; i++) sway.set([n * 1.7, Math.max(0, at.getY(i) - 0.5)], i * 2);
-      geo.setAttribute('sway', new THREE.BufferAttribute(sway, 2));
-      geo.morphAttributes = {};
-      return geo.rotateY(turn).translate(x, y, z);
-    });
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.6 });
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.clock = clock;
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 sway; // his own time, the height above the seat\nuniform float clock;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += sway.y * 0.04 * vec2(sin(clock * 0.9 + sway.x), sin(clock * 0.7 + sway.x * 2.));');
-    };
-    const crew = new THREE.Mesh(mergeGeometries(geos), mat);
-    crew.castShadow = crew.receiveShadow = true;
-    scene.add(crew);
+    for (const [to, people] of [[sides, cast], [scene, crew]]) {
+      const geos = people.map(([who, x, y, z, turn, wear], n) => {
+        const geo = dress(who, wear), at = geo.attributes.position, sway = new Float32Array(at.count * 2);
+        for (let i = 0; i < at.count; i++) sway.set([n * 1.7, Math.max(0, at.getY(i) - 0.5)], i * 2);
+        geo.setAttribute('sway', new THREE.BufferAttribute(sway, 2));
+        geo.morphAttributes = {};
+        return geo.rotateY(turn).translate(x, y, z);
+      });
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.6 });
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.clock = clock;
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 sway; // his own time, the height above the seat\nuniform float clock;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz += sway.y * 0.04 * vec2(sin(clock * 0.9 + sway.x), sin(clock * 0.7 + sway.x * 2.));');
+      };
+      const all = new THREE.Mesh(mergeGeometries(geos), mat);
+      all.castShadow = all.receiveShadow = true;
+      mirrored(all);
+      to.add(all);
+    }
   }); };
 
   // Stands on three sides: steps, and on each a bench to sit on. The people are in crowd.js.
@@ -558,16 +588,44 @@ export function buildGym(scene, renderer) {
     for (let i = 0; i < 39; i++) if (Math.random() < 0.93) seats.push([-11.5 + i * 0.6 + (row % 2) * 0.3, y, -(18.5 + off)]);
   }
   const crowd = buildCrowd(scene, seats);
-  const host = (team) => { // `team` plays at home: its bench, its coach, and the crowd
-    home = team;
-    seating.forEach((m, i) => m.color.set(clubOf(i, home) ? 0xa80d24 : 0x1246b8));
+  let meeting = false; // the second referee faces the camera for the toss
+  const settle = () => referees.forEach((man, i) => {
+    const [, x, , z, turn] = officials[i];
+    man.position.set(left ? -x : x, man.position.y, z);
+    man.ahead = i && meeting ? 0 : left ? -turn : turn;
+  });
+  const place = () => {
+    sides.rotation.y = left ? Math.PI : 0;
+    seating.forEach((m, i) => m.color.set(KIT[clubOf(left ? 1 - i : i, home)].seat));
+    bubble.position.x = (left ? -1 : 1) * (TABLE - 2.1);
     bubble.position.z = home ? -2.9 : 2.9;
+    settle();
     seat();
   };
-  host(0);
+  // `team` plays at home: its bench, its coach, and the crowd. The flags and the crest follow TEAMS.
+  const host = (team) => { home = team; place(); TEAMS.forEach(({ flag }, i) => hang(hung[i], flag)); crest.visible = !!TEAMS[HOST].crest; if (crest.visible) hang(crest.material, TEAMS[HOST].crest); };
+  // The hall from the other end of the court. The player keeps the near side, so it is the benches and the tables that change.
+  const turn = (to) => { if (to !== left) { left = to; place(); } };
+  place();
+  // What shiny things reflect is this hall, seen from above the net, with the lamps over the court that no camera looks up to.
+  const over = new THREE.Group(), maker = new THREE.PMREMGenerator(renderer);
+  for (const z of [-4, 2, 8, 14]) for (let i = -2; i <= 2; i++) over.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.7).translate(i * 4, 12, z), lamp));
+  scene.add(over);
+  scene.position.y = -2.2;
+  scene.environment = maker.fromScene(scene, 0.03, 0.1, 60).texture;
+  scene.position.y = 0;
+  scene.updateMatrixWorld();
+  scene.remove(over);
+  maker.dispose();
   return {
+    painted(halos, boards) { for (const m of painted) m.visible = m.isSprite ? halos : boards; },
     fill, // the people around the court
-    key, host,
+    key, host, turn, rise(on) { crowd.rise(on); crowd.clear(on); },
+    dim: crowd.dim,
+    // The figures that folk.js stands in for, with who takes the place of each. They stay, unseen, and he does what they do.
+    men: () => [...referees.map((man, i) => [man, `ref${i + 1}`]), ...players.filter((m) => m.coach).map((man) => [man, clubOf(man.team, home) ? 'coach2' : 'coach'])],
+    get left() { return left; },
+    meet(on) { meeting = on; settle(); },
     // What the hall does about an event of the game: the net shakes, the winner's bench and the crowd react, the referees signal.
     see(e, ball) {
       if (e.type === 'net') struck.value.set(ball.x, -Math.sign(ball.vz) * Math.min(0.5, 0.12 + Math.abs(ball.vz) * 0.2), 0); // the net left it an eighth of its speed
