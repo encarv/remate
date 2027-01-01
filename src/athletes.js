@@ -1,7 +1,8 @@
 // What a player wears, the touch he just made, and which way he turns. The bodies are in real.js.
 import { partyEye, serverOf } from './sim.js';
 
-export const KIT = [{ jersey: 0x1560e0, shorts: 0x0b1a3a, trim: 0xffffff }, { jersey: 0xd8102e, shorts: 0x0c3fae, trim: 0xffffff }];
+// `seat` is the colour of the bench, `cloth` shorts that have a picture of their own.
+export const KIT = [{ jersey: 0x1560e0, shorts: 0x0b1a3a, trim: 0xffffff, seat: 0x1246b8, cloth: true }, { jersey: 0xd8102e, shorts: 0x0c3fae, trim: 0xffffff, seat: 0xa80d24 }];
 export const NUMBER = [1, 7, 12, 9, 4, 15, 18]; // setter, outside, middle, opposite, outside, middle, libero
 export const LIBERO = [{ jersey: 0xffa41c, trim: 0x1560e0 }, { jersey: 0xf2f2f2, trim: 0xd8102e }]; // another colour, as the rules ask
 
@@ -11,6 +12,7 @@ export function act(a, name, time) { a.act = name; a.actAt = time; }
 // Which way he turns: the net, the ball, where he runs, or side-on to set.
 export function facing(a, g, vx, vz) {
   const { p } = a, speed = Math.hypot(vx, vz);
+  if (g.show) return speed > 0.5 ? Math.atan2(vx, vz) : p.face;
   // Face the net, turned toward the ball, and lean into a run.
   const net = p.team ? 0 : Math.PI, b = g.ball;
   const turn = (x, z, max) => {

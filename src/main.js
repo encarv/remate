@@ -1,15 +1,20 @@
 // The 3D view, the inputs and the sounds. All rules live in sim.js.
 import * as THREE from 'three';
 import {
-  partyEye, shotCharge, verdict, createGame, step, canServe, crosses, OPEN, openLane, CUT, POINT, winsSet, pointFor, serveTarget, serveHead, spikeHead, SET_WITH, serveFrom, isOut, G, HALF_W, HALF_L, serverOf, serveReady, setChoice, hitterFor, shotKind, shotTarget, BLOCK_JUMP, BALL_R, blockPlace, chance,
+  partyEye, shotCharge, verdict, createGame, step, canServe, crosses, OPEN, openLane, CUT, POINT, winsSet, pointFor, serveTarget, serveHead, spikeHead, SET_WITH, serveFrom, isOut, HALF_W, HALF_L, serverOf, serveReady, setChoice, hitterFor, shotKind, shotTarget, BLOCK_JUMP, BALL_R, blockPlace, chance,
 } from './sim.js';
 import { act, KIT } from './athletes.js';
 import { TEAMS, HOST, clubOf } from './teams.js';
 import { open, panel, press } from './menu.js';
+import { buildClaim, buildFlag, mine } from './flag.js';
+import { CLUB, field } from './nations.js';
 import { loadPlayers, animate, wear } from './real.js';
+import { buildFolk } from './folk.js';
 import { buildGym } from './gym.js';
-import { blip, drums, hear, heat, hush, judge, music, wake } from './sound.js';
+import { buildPost, mirrored, plain } from './post.js';
+import { blip, drums, hear, heat, hush, judge, learn, music, wake } from './sound.js';
 import { buildReplay } from './replay.js';
+import { buildShow } from './show.js';
 
 const phone = matchMedia('(hover: none) and (pointer: coarse)').matches; // nothing to play with there, so it shows a match
 const watch = phone || new URLSearchParams(location.search).has('auto'); // ?auto lets the computer play both sides, with no home screen
@@ -18,7 +23,7 @@ const g = createGame({ auto: [true, true], seed: Date.now() >>> 0 });
 window.vb = g; // for scripts that drive or measure the game, with window.vbView below
 
 // --- scene ---
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -31,13 +36,16 @@ const eye = new THREE.Vector3(0, 6.4, 15.5), look = new THREE.Vector3(0, 1.2, 0)
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1.4 ? 62 : 46; // a narrow window needs a wider lens to keep the court in
+  lens(null);
+}
+function lens(fov) {
+  camera.fov = fov ?? (camera.aspect < 1.4 ? 62 : 46); // a narrow window needs a wider lens to keep the court in
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 resize();
 
-const gym = buildGym(scene, renderer);
+const gym = buildGym(scene, renderer), post = buildPost(renderer, scene);
 
 function disc(inner, outer, color, opacity) {
   const m = new THREE.Mesh(
@@ -50,14 +58,16 @@ function disc(inner, outer, color, opacity) {
 }
 
 const athletes = await loadPlayers(scene, g.people);
+for (const { model } of athletes) model.traverse((o) => { if (o.castShadow) mirrored(o); }); // the floor shows the big pieces only
 gym.fill(); // twice the size of the players, so it does not hold up the start
-window.vbView = { renderer, scene, camera, gym, athletes, show: true }; // `show` off leaves the replays out, for scripts
+window.vbView = { post, renderer, scene, camera, gym, athletes, show: true }; // `show` off leaves out the replays, the anthems, the toss and the change of ends, for scripts
 const athleteOf = (p) => athletes.find((a) => a.p === p); // places change with the rotation, people do not
 const ball = new THREE.Mesh(
   new THREE.SphereGeometry(BALL_R * 1.5, 32, 20),
   new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.5 }),
 );
 ball.castShadow = true;
+mirrored(ball);
 scene.add(ball);
 // An indoor ball: a cube blown round, three strips a face, turned a quarter from one face to the next.
 function ballTexture() {
@@ -113,7 +123,7 @@ const toBall = new THREE.Mesh( // from the receiver to the place where he meets 
 toBall.rotation.order = 'YXZ';
 toBall.rotation.x = -Math.PI / 2;
 scene.add(toBall);
-for (const m of [youRing, youSpot, youArrow, toBall, marker, stopRing]) m.material.toneMapped = false; // else they fade into the sand
+for (const m of [youRing, youSpot, youArrow, toBall, marker, stopRing]) plain(m.material); // else they fade into the sand
 let youWere = null, youSince = 0;
 // Your shot, serve or spike: an arrow lying on the floor. A hollow rounded head with a small
 // triangle in it, a split shaft that flares and fades away behind, a thin white edge. Power heats it from yellow to red.
@@ -121,12 +131,12 @@ const arrow = new THREE.Mesh(
   new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).rotateY(Math.PI),
   new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { size: { value: new THREE.Vector2() }, head: { value: new THREE.Vector2() }, lines: { value: new THREE.Vector3() }, goal: { value: new THREE.Vector3() }, power: { value: 0 }, glow: { value: 0 }, judged: { value: false }, judge: { value: new THREE.Color() }, lost: { value: false } },
+    uniforms: { size: { value: new THREE.Vector2() }, head: { value: new THREE.Vector2() }, lines: { value: new THREE.Vector3() }, goal: { value: new THREE.Vector3() }, power: { value: 0 }, seen: { value: 1 }, glow: { value: 0 }, judged: { value: false }, judge: { value: new THREE.Color() }, lost: { value: false } },
     vertexShader: `varying vec2 at, spot; uniform vec2 size;
       void main() { at = vec2((uv.x - 0.5) * size.x, uv.y * size.y); spot = (modelMatrix * vec4(position, 1.0)).xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     // In metres: at.x across, at.y from the tail. head is the half width and the length of the head. Where the ball
     // would be out, or in the net, it is empty: goal is the target, and in z how much of the head the ball can really land in.
-    fragmentShader: `varying vec2 at, spot; uniform vec2 size, head; uniform vec3 lines, goal; uniform float power, glow; uniform bool lost, judged; uniform vec3 judge;
+    fragmentShader: `varying vec2 at, spot; uniform vec2 size, head; uniform vec3 lines, goal; uniform float power, glow, seen; uniform bool lost, judged; uniform vec3 judge;
       float triangle(vec2 p, vec2 q) { // how far outside a triangle with its tip at 0 and its base at q.y
         p.x = abs(p.x);
         vec2 a = p - q * clamp(dot(p, q) / dot(q, q), 0.0, 1.0), b = p - q * vec2(clamp(p.x / q.x, 0.0, 1.0), 1.0);
@@ -147,10 +157,13 @@ const arrow = new THREE.Mesh(
         if (judged) c = judge + glow * 0.25;
         vec2 land = abs(goal.xy + (spot - goal.xy) * goal.z);
         if (lost || (at.y > neck && (land.x > lines.x || land.y > lines.y || land.y < lines.z))) body *= 0.1;
-        gl_FragColor = vec4(mix(c, vec3(1.0), line * 0.85), max(body * 0.94, line * 0.85) * fade);
+        c = mix(c, vec3(1.0), line * 0.85);
+        gl_FragColor = vec4(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), max(body * 0.94, line * 0.85) * fade * seen);
+        #include <colorspace_fragment>
       }`,
   }),
 );
+plain(arrow.material);
 arrow.renderOrder = 1; // over the lines of the court, and under the net and the players
 arrow.frustumCulled = false;
 scene.add(arrow);
@@ -158,7 +171,7 @@ const TIMING = { green: '#2ee66b', yellow: '#ffd21f', red: '#ff3b2a' };
 const HEAD = [1.0, 2.9]; // half width and length of the head, no smaller than this however sure the shot is. Long, since it is seen from low
 // `lost` leaves only the outline: out, or too late. `head` is where the ball can land, and with none it is the target itself.
 // On a hit `timing` colours it whole, with what a press would give now.
-function showArrow(from, to, power, lost, head = [0, 0], timing = null) {
+function showArrow(from, to, power, lost, head = [0, 0], timing = null, seen = 1) {
   const u = arrow.material.uniforms, dx = to.x - from.x, dz = to.z - from.z, [w, l] = HEAD.map((v, i) => Math.max(v, head[i]));
   const long = Math.min(Math.hypot(dx, dz) - 0.6, 11) + l * 2 / 3, yaw = Math.atan2(dx, dz), mid = l * 2 / 3 - long / 2;
   u.size.value.set(w * 2.4, long);
@@ -166,6 +179,7 @@ function showArrow(from, to, power, lost, head = [0, 0], timing = null) {
   u.lines.value.set(HALF_W + BALL_R, HALF_L + BALL_R, to.near ?? 0); // as in isOut()
   u.goal.value.set(to.x, to.z, head[0] / w);
   u.power.value = power;
+  u.seen.value = seen;
   u.glow.value = power >= 1 && !lost ? 0.5 + 0.5 * Math.sin(performance.now() / 45) : 0;
   u.lost.value = lost;
   u.judged.value = !!timing;
@@ -183,7 +197,7 @@ const edges = []; // button presses and releases waiting for a simulation step
 let paused = false;
 function setPaused(on) {
   paused = on;
-  open(on ? 'pause' : g.state === 'over' && !auto ? 'over' : null);
+  open(on ? 'pause' : g.state === 'over' && !auto ? 'over' : show.panel);
   hush(on);
 }
 document.addEventListener('visibilitychange', () => {
@@ -197,17 +211,37 @@ function fresh() {
   flown = film = moment = null;
   pelted = false;
   replay.stop();
+  show.stop();
+  gym.turn(false);
+  ended = null;
   closing = 0;
   skipping = false;
   document.body.classList.remove('replay');
   wiped = false;
   edges.length = 0;
 }
-function host(team) {
-  if (team === home) return;
+// Which country stands in for the home club, if any, and who plays at home.
+let country = null;
+function host(team, n = null) {
+  if (team === home && n === country) return;
   home = team;
+  country = n;
+  field(n);
   wear(athletes, home);
   gym.host(home);
+}
+const represent = (n) => { flag.hoist(n?.cloth); host(n && CLUB[n.code] === 1 - HOST ? 1 : 0, n && n.code in CLUB ? null : n); }; // his team on the home screen is always team 0
+const RAISED = ['title', 'flags', 'card']; // the screens with the flag behind them
+function raise() {
+  const on = RAISED.includes(panel()?.id);
+  if (on && show.on) { // the button that asks for it lies on the empty flag
+    flag.middle(to3).project(camera);
+    Object.assign($('claim').style, mine() ? { left: '', top: '' } : { left: `${(to3.x + 1) * 50}%`, top: `${(1 - to3.y) * 50}%` });
+  }
+  if (on === show.on) return;
+  if (!on) return fresh();
+  represent(mine());
+  play([['flag']]);
 }
 function goHome() {
   paused = false;
@@ -218,19 +252,26 @@ function goHome() {
   music(true);
   fresh();
 }
-function startMatch(club) {
+function startMatch(club, n = null) {
   auto = atHome = false;
-  host(club === HOST ? 0 : 1);
+  host(club === HOST ? 0 : 1, n);
   document.body.classList.remove('home');
   open(null);
   music(false);
   $('msg').textContent = '';
   fresh();
+  if (window.vbView.show) play([...[1 - home, home].filter((team) => TEAMS[clubOf(team, home)].anthem).map((team) => ['anthem', team]), ['toss']]); // the guests' first
+  if (n?.team.anthem) learn(n.team.anthem[0]);
 }
-const MENU_KEY = { Space: 'ok', Enter: 'ok', Escape: 'back', KeyL: 'back', ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1, ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1 };
+function play(scenes) {
+  for (const m of [ball, ballShadow, trail, arrow, burst, marker, stopRing, youRing, youSpot, youArrow, toBall]) m.visible = false;
+  show.start(scenes, home);
+}
+const MENU_KEY = { Space: 'ok', Enter: 'ok', Escape: 'back', KeyL: 'back', ArrowLeft: -1, ArrowUp: 'up', KeyA: -1, KeyW: 'up', ArrowRight: 1, ArrowDown: 'down', KeyD: 1, KeyS: 'down' };
 const KEY = { Space: 'x', KeyJ: 'sq', KeyK: 'tri', KeyL: 'o', KeyF: 'bait', KeyR: 'cross', KeyG: 'behind' };
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey) return; // the browser's own, like reload
+  if (e.target.tagName === 'INPUT' && !['Escape', 'Enter', 'ArrowDown'].includes(e.code)) return; // he is writing
   const on = panel(), todo = on && MENU_KEY[e.code];
   if (todo) e.preventDefault(); // or the browser presses the button once more
   if (e.repeat) return;
@@ -250,6 +291,7 @@ document.getElementById('again').addEventListener('click', playAgain);
 function playAgain() {
   open(null);
   fresh();
+  if (window.vbView.show) play([['toss']]);
 }
 document.getElementById('resume').addEventListener('click', () => setPaused(false));
 for (const el of document.querySelectorAll('[data-home]')) el.addEventListener('click', goHome);
@@ -265,7 +307,7 @@ addEventListener('blur', () => {
 });
 
 const PAD = { 0: 'x', 1: 'o', 2: 'sq', 3: 'tri', 4: 'cross', 5: 'bait', 7: 'behind', 9: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' }; // cross, circle, square, triangle, L1, R1, R2, Options, the arrows
-const MENU_PAD = { x: 'ok', o: 'back', up: -1, left: -1, down: 1, right: 1 };
+const MENU_PAD = { x: 'ok', o: 'back', up: 'up', left: -1, down: 'down', right: 1 };
 let leaning = false; // the stick moves one button a push
 const padWas = {};
 function readInput() {
@@ -287,7 +329,7 @@ function readInput() {
     }
   }
   const push = pad ? (Math.abs(pad.axes[0]) > Math.abs(pad.axes[1]) ? pad.axes[0] : pad.axes[1]) : 0;
-  if (panel() && !leaning && Math.abs(push) > 0.6) press(Math.sign(push));
+  if (panel() && !leaning && Math.abs(push) > 0.6) press(Math.abs(pad.axes[0]) > Math.abs(pad.axes[1]) ? Math.sign(push) : push > 0 ? 'down' : 'up');
   leaning = Math.abs(push) > (leaning ? 0.3 : 0.6);
   const len = Math.hypot(mx, mz);
   input.mx = len > 1 ? mx / len : mx;
@@ -324,11 +366,15 @@ const ZONE_COLOR = { green: '#3dff7a', yellow: '#ffd52e', red: '#ff4b3a' };
 const KIND_COLOR = { pass: 0xffffff, set: 0x5cc8ff, attack: 0xfff04a, free: 0xffffff };
 
 let steep = false; // your last hit was a short one, so a miss says so
+let tooled = -9; // when a ball went off the block and out
+let landed = 0; // when the last point ended
 let flown = null; // a serve or a hit in the air, until somebody touches it: its arrow stays where the ball comes down
 function comesDown(b) {
-  const T = (b.vy + Math.sqrt(b.vy ** 2 + 2 * G * Math.max(0, b.y - BALL_R))) / G;
+  const T = (b.vy + Math.sqrt(b.vy ** 2 + 2 * b.g * Math.max(0, b.y - BALL_R))) / b.g;
   return { x: b.x + b.vx * T, z: b.z + b.vz * T };
 }
+let ended = null; // the set just won, until the teams have changed ends
+let served = null; // the serve in play, until they have really passed it: a point before that is an ace
 let hold = 0, shake = 0, green = 0, burstAt = -9, swung = null; // your last press on a hit: its colour, and when
 // What happens between two points: the celebration, on a great one its replay, and the wipe that hides everybody going back to his place.
 // A word on your timing beside the player, gone in a moment.
@@ -363,6 +409,8 @@ function handleEvents() {
     if (e.type === 'point') g.party.big = e.big;
     if (!atHome) hear(e, home);
     gym.see(e, g.ball);
+    if (e.type === 'serve') served = { team: e.team, kmh: Math.round(e.speed * 3.6), touched: false };
+    else if (served && e.type === 'touch') { if (served.touched || e.team === served.team) served = null; else served.touched = true; }
     if (e.type === 'touch') {
       smashed = !!e.smash;
       if (e.team === 0 && !auto && ['spike', 'placed', 'tip'].includes(e.kind)) { // how you did, in two words each: when you pressed, and what was in front of you
@@ -383,6 +431,7 @@ function handleEvents() {
       snap = true;
       for (const a of athletes) { a.px = a.p.x; a.pz = a.p.z; a.offX = a.offZ = 0; a.yaw = a.p.team ? 0 : Math.PI; }
     } else if (e.type === 'point') {
+      landed = g.time;
       sinceFilm++;
       if (!auto && window.vbView.show && moment && !e.fault && (winsSet(g, e.winner) || pelted || (e.big && sinceFilm > 4))) { film = moment; sinceFilm = 0; }
     }
@@ -421,6 +470,7 @@ function handleEvents() {
       say(auto ? 'Missed' : e.why, '#ff7a6b');
     } else if (e.type === 'block') {
       flown = null;
+      tooled = e.tool ? g.time : -9;
       act(athleteOf(g.players[e.team * 6 + e.idx]), 'block', g.time);
       if (e.stuff) { shake = 0.3 + 0.4 * e.hard; if (e.hard > 0.5) hold = 0.1; }
       if (!auto) green = e.team === 0 && e.stuff ? 1 : 0;
@@ -440,6 +490,7 @@ function handleEvents() {
       }
     } else if (e.type === 'set') {
       say(`${e.winner === 0 ? 'You win' : 'They win'} the set ${e.score[0]} : ${e.score[1]}`, e.winner === 0 ? '#7dff9b' : '#ff7a6b', 2.5);
+      if (!auto && window.vbView.show && g.state !== 'over') ended = e;
     } else if (e.type === 'match') {
       $('overTitle').textContent = e.winner === 0 ? 'You win the match' : 'They win the match';
       $('overScore').textContent = `${g.sets[0]} : ${g.sets[1]} in sets`;
@@ -450,6 +501,8 @@ function handleEvents() {
       else if (e.fault && !auto) say(`${e.fault} · point ${e.winner === 0 ? 'you' : 'them'}`, '#ff7a6b', 1.8);
       else if (flown?.aimed && !e.inside) say(isOut(flown.aimed) ? 'Aimed out · point them' : `Out · ${flown.power > 0.5 ? 'too much power' : 'too close to the line'} · point them`, '#ff7a6b', 1.8);
       else if (steep && e.winner === 1 && g.lastTeam === 0) say(`${e.inside ? 'In the net' : 'Out'} · too sharp for that power`, '#ff7a6b', 1.8);
+      else if (g.time - tooled < 1.6 && !e.inside) say(`Off the hands · point ${e.winner === 0 ? 'you' : 'them'}`, e.winner === 0 ? '#7dff9b' : '#ff7a6b', 1.8);
+      else if (served?.team === e.winner && !e.fault) { say(`ACE  ·  ${served.kmh} km/h`, e.winner === 0 ? '#ffd21f' : '#ff7a6b', 2.2); if (e.winner === 0) shake = 0.35; }
       else say(`${e.inside ? 'In' : 'Out'} · point ${e.winner === 0 ? 'you' : 'them'}`, e.winner === 0 ? '#7dff9b' : '#ff7a6b', 1.5);
     }
   }
@@ -487,6 +540,7 @@ function sync(now, dt) {
   lastSim = g.time;
   for (const a of athletes) animate(a, g, simDt);
   const b = g.ball;
+  ball.visible = ballShadow.visible = trail.visible = true; // a scene hides them
   ball.position.set(b.x, b.y, b.z);
   ball.rotation.x += b.vz * simDt * 1.5;
   ball.rotation.z -= b.vx * simDt * 1.5;
@@ -568,7 +622,7 @@ function sync(now, dt) {
   if (you && g.state === 'serve' && g.server === 0 && !serve && serveReady(g) && canServe(g)) label.textContent = NEXT.serve;
   const action = serve || run;
   const serving = you && g.state === 'serve' && g.server === 0;
-  if (g.state === 'serve') flown = null;
+  if (g.state === 'serve' || (g.state === 'point' && g.time - landed > 0.7)) flown = null; // the ball is down, and so is its arrow
   // Theirs shows too, over the last second before the hit: where their hitter or server means to put it.
   const theirs = auto || flown ? null : g.state === 'serve' && g.server === 1 && g.toss ? { from: serverOf(g), to: ((t) => ({ x: -t.x, z: -t.z }))(serveTarget(g.toss.aim)), at: g.toss.at }
     : g.state === 'rally' && plan?.team === 1 && plan.look && !plan.player.swung ? { from: plan, to: plan.look, at: plan.at } : null;
@@ -584,10 +638,11 @@ function sync(now, dt) {
     const to = serving ? serveTarget(serve.aim) : shotTarget(g, hitter, shotKind(plan, run.button, true, hitter.aim), hitter.aim);
     const q = action ? shotCharge(g, action) : 0, outside = isOut(to);
     const locked = action?.released !== undefined, late = !!action && !locked && (serve ? g.time >= serve.at : q < 1 && g.time > plan.at);
-    showArrow(serving ? serveFrom(g) : plan, to, q, outside || late, serving ? serveHead(q) : spikeHead(shotKind(plan, run.button, true, hitter.aim), hitter.aim, q), serving ? null : verdict(q));
+    showArrow(serving ? serveFrom(g) : plan, to, q, outside || late, serving ? serveHead(q) : spikeHead(shotKind(plan, run.button, true, hitter.aim), hitter.aim, q), serving ? null : verdict(q),
+      serving ? Math.max(0, Math.min(1, (serve.at - g.time - 0.3) / 0.35)) : 1); // your serve's is gone before you hit it: they cannot read it, and you can still change your mind
     if (action) {
       youArrow.visible = false;
-      tint = serve && q >= 1 && !late ? '#ffd52e' : null;
+      if (serve) tint = late ? null : q >= 1 ? TIMING.red : q > 0.55 ? '#ff8a1f' : null; // with the arrow gone the ball itself says how much power there is
       label.textContent = !serve ? '' : late ? 'Too late' : outside ? 'Outside the court' : locked ? '' : q >= 1 ? 'Release now' : 'Aim  ·  Release on red'; // a hit speaks in colours only
     }
   }
@@ -603,7 +658,7 @@ function finish(now, dt, tint, b) {
   ball.material.emissive.set(tint ?? 0x000000).multiplyScalar(0.35);
 
   const mark = (t) => { const k = pointFor(g, t); return k && g.state === 'serve' ? `<u>${k} point</u>` : ''; };
-  const row = (team, club = clubOf(team, home)) => `<b style="border-color:#${KIT[club].jersey.toString(16).padStart(6, '0')}"><img src="assets/logos/${TEAMS[club].flag}" alt="">${TEAMS[club].name}<span>${g.server === team ? '●' : ''}</span><s>${g.sets[team]}</s></b><i>${g.score[team]}</i>`;
+  const row = (team, club = clubOf(team, home)) => `<b style="border-color:#${KIT[club].jersey.toString(16).padStart(6, '0')}"><img src="${TEAMS[club].flag}" alt="">${TEAMS[club].name}<span>${g.server === team ? '●' : ''}</span><s>${g.sets[team]}</s></b><i>${g.score[team]}</i>`;
   const html = row(0) + row(1) + (mark(0) || mark(1));
   if ($('score').innerHTML !== html) $('score').innerHTML = html;
   if (now > msgUntil) $('msg').style.opacity = 0;
@@ -625,9 +680,9 @@ function finish(now, dt, tint, b) {
     eye.lerp(to3.set(p.x * 0.75, 4.2, p.z + 8.5), ease);
     look.lerp(to3.set(p.x * 0.85, 2.7, 0), ease);
   } else if (g.state === 'serve' && g.server === 0 && !auto) { // behind and above the server: him, and their whole court
-    const s = serverOf(g), ease = snap ? 1 : 1 - Math.exp(-dt * 4);
-    eye.lerp(to3.set(s.x * 0.7 - 0.5, 7.2, s.z + 8.4), ease);
-    look.lerp(to3.set(s.x * 0.4, 0, -2.6), ease);
+    const s = serverOf(g), ease = snap ? 1 : 1 - Math.exp(-dt * 3), near = g.toss ? 0 : 1; // close behind him while he gets ready, and up to see the whole court as he throws
+    eye.lerp(to3.set(s.x * (0.7 + 0.2 * near) - 0.5 - 0.5 * near, 7.2 - 3.4 * near, s.z + 8.4 - 3 * near), ease);
+    look.lerp(to3.set(s.x * (0.4 + 0.3 * near), 0.7 * near, -2.6 + 2 * near), ease);
   } else {
     const ease = snap ? 1 : 1 - Math.exp(-dt * 2.5);
     eye.lerp(to3.set(b.x * 0.35, 5.5 + Math.max(0, b.y - 4) * 0.25, 15.2 + Math.max(0, b.z) * 0.2), ease);
@@ -642,23 +697,52 @@ function finish(now, dt, tint, b) {
 
 const H = 1 / 120;
 const replay = buildReplay(athletes, ball, camera);
+const folk = buildFolk(scene, gym);
+const flag = buildFlag(scene);
+const show = buildShow({ g, athletes, gym, scene, camera, cut: wipe, lens, folk, flag });
+// The hall as the card shows it: drawn once at its size, and the screen put back.
+function photo() {
+  const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 675 });
+  show.card();
+  camera.aspect = 16 / 9;
+  lens(27);
+  renderer.setPixelRatio(1);
+  renderer.setSize(1200, 675, false);
+  post.draw(camera);
+  c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  setSharp(sharp);
+  post.draw(camera);
+  return c;
+}
+buildClaim({ represent, photo });
+$('cardPlay').addEventListener('click', () => (mine().code in CLUB ? startMatch(CLUB[mine().code]) : startMatch(HOST, mine())));
+$('sides').addEventListener('click', (e) => { if (e.target.closest('#mine')) startMatch(HOST, mine()); });
+Object.assign(window.vbView, { scenes: show, folk });
 let closing = 0, skipping = false; // the wipe at its end is running, and he asked for it
 let last = performance.now(), acc = 0; // set after the models have loaded
 // Timing comes first: when frames run slow for a while, draw fewer pixels. If that does not help, the
 // limit is outside the game (a Mac in low power mode is held at 30), so the pixels come back.
+// The floor's mirror goes with the first step, and the glow with the second.
 let pace = 1 / 60, settled = 0, before = null;
 function keepPace(raw) {
   pace += (Math.min(raw, 0.1) - pace) * 0.03;
   if (++settled < 150 || sharp <= 0.8 || document.hidden) return;
   if (before && pace > before.pace * 0.9) {
     setSharp(before.sharp);
+    effects(before.mirror, before.glow);
     settled = -Infinity;
   } else if (pace > 1 / 56) {
-    before = { pace, sharp };
+    before = { pace, sharp, mirror: post.mirror, glow: post.glow };
     setSharp(Math.max(0.8, sharp * 0.75));
+    effects(false, post.mirror);
     settled = 0;
   }
 }
+function effects(mirror, glow) {
+  Object.assign(post, { mirror, glow });
+  gym.painted(!glow, !mirror);
+}
+effects(true, true);
 function setSharp(v) {
   sharp = v;
   renderer.setPixelRatio(v);
@@ -670,8 +754,9 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   readInput();
+  if (atHome) raise();
   if (panel()) edges.splice(0, edges.length, ...edges.filter(([what]) => what === 'release')); // nothing pressed on a screen reaches the game, but a button let go there counts, or the serve he held is lost
-  if (!atHome && !paused) drums(g.state === 'rally' ? 0.45 + 0.55 * heat() : g.state === 'point' ? (g.party.team === home ? 1 : 0.15) : g.state === 'over' ? 1 : 0.3);
+  if (!atHome && !paused) drums(show.on ? 0 : g.state === 'rally' ? 0.45 + 0.55 * heat() : g.state === 'point' ? (g.party.team === home ? 1 : 0.15) : g.state === 'over' ? 1 : 0.3);
   if (g.state === 'point' && g.timer < POINT - 0.8 && !replay.on && edges.some(([what]) => what === 'press')) film = null; // he skips it all
   if (!wiped && g.state === 'point' && g.timer <= CUT) { wipe(); wiped = true; }
   if (film && g.state === 'point' && g.timer <= 0.03 && !paused) { // the game stands still behind it
@@ -689,8 +774,24 @@ function frame(now) {
       if (closing && (closing -= dt) <= 0) replay.stop();
       if (!replay.on) { closing = 0; skipping = false; document.body.classList.remove('replay'); }
       gym.tick(dt, g.ball);
+      folk.tick(g.time, dt);
     }
-    renderer.render(scene, camera);
+    post.draw(camera);
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (show.on) {
+    if (!paused) {
+      const pressed = edges.splice(0).some(([what]) => what === 'press');
+      g.time += dt;
+      show.tick(dt, pressed);
+      if (show.on) for (const a of athletes) animate(a, g, dt);
+      else replay.forget();
+      lastSim = g.time;
+      gym.tick(dt, { x: camera.position.x, z: camera.position.z });
+      folk.tick(g.time, dt, g.show?.voice);
+    }
+    post.draw(camera);
     requestAnimationFrame(frame);
     return;
   }
@@ -706,11 +807,19 @@ function frame(now) {
     acc -= H;
   }
   handleEvents();
+  if (ended) { // after two sets each has won one: a new toss, as in the rules
+    const e = ended;
+    ended = null;
+    play([g.sets[0] + g.sets[1] === 2 ? ['toss'] : ['change', e]]);
+    requestAnimationFrame(frame);
+    return;
+  }
   const moved = g.time !== lastSim;
   sync(now, dt);
   if (moved) replay.keep(g.time);
   gym.tick(dt, g.ball);
-  renderer.render(scene, camera);
+  folk.tick(g.time, dt);
+  post.draw(camera);
   requestAnimationFrame(frame);
 }
 $('start').disabled = false;

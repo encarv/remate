@@ -71,15 +71,47 @@
   @keyframes wipe { to { transform:translateX(120%) skewX(-18deg); } }
   .replay :is(#next, #msg, .opt, #grade) { display:none; }
   .replay #score::after { content:'REPLAY'; position:absolute; top:calc(100% + 8px); left:0; padding:5px 10px; background:#d8102e; font-size:12px; font-weight:700; letter-spacing:2px; }
+  .show :is(#score, #next, #msg, .opt, #grade) { display:none; }
+  #caption { display:none; }
+  .show #caption:not(:empty) { position:fixed; left:50%; bottom:7vh; transform:translateX(-50%); display:flex; align-items:center; gap:16px; padding:12px 24px; background:#101e2be8; border-radius:2px; white-space:nowrap; font-size:clamp(17px,2vw,26px); }
+  #caption img { height:1.6em; }
+  #caption span { color:#c6d3de; font-size:.75em; font-weight:600; }
+  #toss { position:fixed; left:0; right:0; bottom:6vh; z-index:4; display:grid; justify-items:center; gap:16px; }
+  #toss h2 { padding:8px 20px; background:#101e2be8; border-radius:2px; }
+  #tossChoices { display:flex; gap:14px; }
+  #tossChoices button { display:grid; justify-items:center; align-content:center; gap:8px; min-width:150px; padding:14px 22px; border-radius:2px; background:#101e2be8; font-size:19px; font-weight:700; }
+  #tossChoices button:focus { background:#ffdf80; color:#101e2b; outline:none; }
+  #tossChoices img { width:72px; border-radius:50%; }
+  #tossChoices svg { height:84px; }
   .home :is(#score, #next, #msg, .opt, #grade, #pauseButton, #channel) { display:none; }
   #phone { display:none; position:fixed; left:0; right:0; bottom:calc(3vh + env(safe-area-inset-bottom)); text-align:center; font-size:17px; font-weight:700; text-shadow:0 1px 6px #000; }
   .phone #phone { display:block; }
   .phone :is(#pauseButton, #next) { display:none; }
   .panel[hidden] { display:none !important; }
   .panel button:focus { outline:3px solid #fff; outline-offset:3px; }
-  #title, #modes, #side, #howto { position:fixed; inset:0; z-index:5; display:grid; justify-items:center; align-content:center; gap:3.2vh; padding:20px; box-sizing:border-box; overflow:auto;
+  #title, #modes, #side, #howto, #tutorial, #flags, #card { position:fixed; inset:0; z-index:5; display:grid; justify-items:center; align-content:center; gap:3.2vh; padding:20px; box-sizing:border-box; overflow:auto;
     background:radial-gradient(ellipse at center, #08131e66, #08131ee0 78%); }
-  #title .logo { height:min(62vh,82vw); }
+  #title, #flags { justify-items:start; padding-left:5vw; background:linear-gradient(90deg, #08131ef2, #08131eb0 34%, #08131e00 58%); }
+  #title .logo { height:min(50vh,32vw); }
+  #title button { width:min(300px,32vw); box-sizing:border-box; }
+  #claim b { color:#ffdf80; }
+  #title #claim.empty { position:fixed; width:auto; transform:translate(-50%,-50%); background:#101e2be8; }
+  #flags { gap:1.6vh; align-content:stretch; grid-template-rows:auto auto minmax(0,1fr) 18px auto; padding-block:4vh; }
+  #flags > * { width:min(390px,38vw); box-sizing:border-box; }
+  #find { padding:10px 12px; border:1px solid #ffffff3d; border-radius:2px; background:#101e2be8; color:#fff; font:inherit; font-size:16px; }
+  #find:focus { outline:2px solid #ffdf80; }
+  #wall { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-content:start; gap:12px; overflow-y:auto; padding:5px; scrollbar-color:#ffffff4d transparent; }
+  #wall button { padding:0; background:none; text-align:left; font-size:13px; font-weight:600; }
+  #wall button[hidden] { display:none; }
+  #wall img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; margin-bottom:4px; }
+  #wall span { display:block; min-height:2.5em; line-height:1.25; }
+  #flagsBack { width:auto !important; justify-self:start; }
+  #card { gap:2vh; background:#08131ee6; }
+  #cardPicture { width:min(900px,92vw,112vh); aspect-ratio:16/9; }
+  #card .row { flex-wrap:wrap; justify-content:center; }
+  #cardPlay { padding:10px 26px; border-radius:2px; background:#ffdf80; color:#101e2b; font-size:17px; font-weight:700; }
+  #share:disabled, #download:disabled { opacity:.5; }
+  #cardNote { min-height:1.4em; font-size:16px; color:#fff; text-align:center; }
   .panel .small { height:min(26vh,40vw); }
   #start { padding:12px 34px; border-radius:2px; background:#ffdf80; color:#101e2b; font-size:clamp(17px,2vw,24px); font-weight:700; }
   .panel p { margin:0; font-size:13px; color:#c6d3de; }
@@ -90,20 +122,26 @@
   #modes nav button:disabled { color:#93a3b2; cursor:default; }
   #modes nav small { font-size:13px; font-weight:600; }
   #sides { display:flex; gap:18px; }
-  #sides button { display:grid; justify-items:center; align-content:start; gap:1.4vh; width:min(270px,43vw); padding:2.4vh 14px; box-sizing:border-box; border-radius:2px; background:#101e2be8; }
-  #sides button:focus { background:var(--kit); outline-offset:0; }
+  #sides button { display:grid; justify-items:center; align-content:start; gap:1.4vh; width:min(270px,29vw); padding:2.4vh 14px; box-sizing:border-box; border-radius:2px; background:#101e2be8; }
+  #sides button:focus { background:var(--kit); color:var(--ink,#fff); outline-offset:0; }
   #sides small { font-size:14px; font-weight:600; }
   #sides .crest { height:min(27vh,34vw); }
+  #sides #mine .crest { max-width:100%; object-fit:contain; }
   #sides strong { font-size:clamp(20px,2.5vw,30px); }
   #sides span { display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px; }
   #sides span img { width:24px; }
   .row { display:flex; gap:12px; }
-  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(520px,94vw),1fr)); gap:14px; width:min(1240px,94vw); }
+  .controls { display:grid; gap:14px; width:min(820px,94vw); }
   .controls svg { width:100%; background:#101e2b; font-family:inherit; }
   .controls .keys { grid-column:1/-1; text-align:center; font-size:15px; color:#fff; }
   .onpad .key { display:none; }
-  #howto { background:#08131eee; }
-  #pause .row .quiet, #over .quiet, #howto .quiet { padding:10px 26px; border-radius:2px; background:#ffffff1f; color:#fff; font-size:17px; font-weight:700; }
+  #howto, #tutorial { background:#08131ef5; }
+  #tutorial { gap:2vh; padding:10px 20px; }
+  #move { width:min(900px,94vw); }
+  #move svg { width:100%; background:#101e2b; font-family:inherit; }
+  #moveWhen { font-size:20px; min-height:1.4em; text-align:center; }
+  #moveNext { min-width:120px; padding:10px 26px; border-radius:2px; background:#ffdf80; color:#101e2b; font-size:17px; font-weight:700; }
+  #pause .row .quiet, #over .quiet, #howto .quiet, #tutorial .quiet, #title .quiet, #flags .quiet, #card .quiet { padding:10px 26px; border-radius:2px; background:#ffffff1f; color:#fff; font-size:17px; font-weight:700; }
 </style>
 <script>
 // A download that fails would leave the button on "Loading" for good. Plain, since the modules are what may be missing.
@@ -123,12 +161,27 @@ for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) =
 <div id="title" class="panel">
   <img class="logo" src="assets/logos/remate.svg" alt="Remate, 6v6 indoor volleyball">
   <button id="start" data-open="modes" disabled>Loading</button>
+  <button id="claim" class="quiet" data-open="flags"><b>+</b> Claim your flag</button>
+</div>
+<div id="flags" class="panel" hidden>
+  <h2>Claim your flag</h2>
+  <input id="find" type="search" placeholder="Find a country" aria-label="Find a country" autocomplete="off" spellcheck="false">
+  <div id="wall" data-cols="3"></div>
+  <p id="flagNote" role="status"></p>
+  <button id="flagsBack" class="quiet" data-back data-open="title">Back</button>
+</div>
+<div id="card" class="panel" hidden>
+  <h2 id="cardTitle"></h2>
+  <canvas id="cardPicture" width="1200" height="675" role="img"></canvas>
+  <div class="row"><button id="cardPlay">Play</button><button id="share" class="quiet">Share on X</button><button id="download" class="quiet">Download</button><button id="cardBack" class="quiet" data-back data-open="flags">Another flag</button><button id="cardDone" class="quiet" data-open="title">Done</button></div>
+  <p id="cardNote" role="status"></p>
 </div>
 <div id="modes" class="panel" hidden>
   <img class="small" src="assets/logos/remate.svg" alt="">
   <nav>
     <button data-open="side">Exhibition</button>
     <button data-open="howto">Controls</button>
+    <button data-tutorial>Tutorial</button>
     <button disabled>Story mode <small>Coming soon</small></button>
   </nav>
   <p class="keys">✕ choose  ·  ○ back</p>
@@ -138,6 +191,12 @@ for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) =
   <h2>Controls</h2>
   <div class="controls"></div>
   <button class="quiet" data-back data-open="modes">Back</button>
+</div>
+<div id="tutorial" class="panel" hidden>
+  <div id="move"></div>
+  <strong id="moveWhen"></strong>
+  <div class="row"><button id="moveNext">Next</button><button id="moveBack" class="quiet" data-back>Back</button></div>
+  <p id="moveCount"></p>
 </div>
 <div id="side" class="panel" hidden>
   <h2>Choose your side</h2>
@@ -151,12 +210,17 @@ for (const type of ['error', 'unhandledrejection']) addEventListener(type, (e) =
 <div id="msg"></div>
 <div id="grade"></div>
 <div id="wipe"></div>
+<div id="caption"></div>
+<div id="toss" class="panel" hidden>
+  <h2 id="tossTitle"></h2>
+  <div id="tossChoices"></div>
+</div>
 <div class="opt" data-play="left"></div><div class="opt" data-play="mid"></div><div class="opt" data-play="cross"></div><div class="opt" data-play="right"></div><div class="opt" data-play="pipe"></div>
 <button id="pauseButton" aria-label="Pause">II</button>
 <img id="channel" src="assets/logos/channel.svg" alt="">
 <div id="pause" class="panel" hidden>
   <h1>Paused</h1>
-  <div class="row"><button id="resume" data-back>Resume</button><button class="quiet" data-home>Home screen</button></div>
+  <div class="row"><button id="resume" data-back>Resume</button><button class="quiet" data-tutorial>Tutorial</button><button class="quiet" data-home>Home screen</button></div>
   <div class="controls"></div>
 </div>
 <div id="over" class="panel" hidden>

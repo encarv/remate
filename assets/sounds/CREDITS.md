@@ -1,6 +1,6 @@
 # Where the sounds come from
 
-All are CC0 1.0 (free for any use, no credit asked), checked on each page on 2026-12-26, then cut and levelled.
+All but the anthems are CC0 1.0 (free for any use, no credit asked), checked on each page on 2026-12-26, then cut and levelled.
 
 | File | Recording |
 |---|---|
@@ -14,3 +14,8 @@ All are CC0 1.0 (free for any use, no credit asked), checked on each page on 202
 | `horn.mp3` | [Industrial Air Horn](https://freesound.org/s/131930/) by mcpable, checked on 2026-12-31 like the two below |
 | `pot-1.mp3` to `pot-3.mp3` | Single hits of [Pot and Pan Banging](https://freesound.org/s/616867/) by SSC7 |
 | `bell-1.mp3`, `bell-2.mp3` | Single hits of [Cow Bell](https://freesound.org/s/189785/) by dnewtonjr |
+| Anthems of the other countries | Not in this folder: `src/nations.js` names each file of [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Audio_files_of_national_anthems_performed_by_the_United_States_Navy_Band), played from there. Public domain or CC0, checked on 2027-01-01, except the ones below, CC BY-SA |
+| Nauru, Burundi, Sierra Leone, Vietnam, Zimbabwe | Keith Terrett (3.0), Marc Barengayabo (4.0), the page of the file (4.0), Nguyễn Văn Cao (4.0), Fred Lecture Changundega (4.0) |
+| Niue, Palestine, Sint Maarten, Faroe Islands | Jlapsjlaps, nationalanthems.info, Feroze Ahmad 2, Wikijahnn (all 4.0) |
+| `anthem-fr.mp3` | [La Marseillaise](https://commons.wikimedia.org/wiki/File:La_Marseillaise.ogg) by the United States Navy Band, public domain, whole, checked on 2026-12-31 like the one below |
+| `anthem-pr.mp3` | [La Borinqueña](https://commons.wikimedia.org/wiki/File:United_States_Navy_Band_-_La_Borinque%C3%B1a.ogg) by the United States Navy Band, public domain, whole |

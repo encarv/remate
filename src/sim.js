@@ -110,8 +110,8 @@ export const formation = (g, p) => (p.team === g.server ? BASE[p.idx] : RECEIVE[
 export function createGame({ auto = [false, true], seed = 1 } = {}) {
   const g = {
     time: 0, auto, rnd: mulberry32(seed), players: [], people: [], order: [], libero: [], events: [],
-    ball: { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0 },
-    score: [0, 0], sets: [0, 0], won: [0, 0], server: 0, whistle: null, party: { team: 0, x: 0, z: 4.5 }, toss: null, serveX: SERVE_SPOT[0], float: 0, control: 4, held: null, block: null, help: false, picked: null, tempo: 'x', habit: [0.25, 0.25], rush: [null, null], cross: [null, null], behind: [null, null], called: [null, null], quick: false, pure: false, tricks: [0, 0], react: 0.25, good: false, passQ: 1, twos: [0, 0], tips: [0, 0], plan: null, hitter: null,
+    ball: { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, g: G },
+    score: [0, 0], sets: [0, 0], won: [0, 0], server: 0, first: 0, left: false, show: null, whistle: null, party: { team: 0, x: 0, z: 4.5 }, toss: null, serveX: SERVE_SPOT[0], float: 0, control: 4, held: null, block: null, help: false, picked: null, tempo: 'x', habit: [0.25, 0.25], rush: [null, null], cross: [null, null], behind: [null, null], called: [null, null], quick: false, pure: false, tricks: [0, 0], react: 0.25, good: false, passQ: 1, twos: [0, 0], tips: [0, 0], plan: null, hitter: null,
   };
   for (const team of [0, 1]) {
     const dir = team ? -1 : 1, make = (role, n) => ({
@@ -139,6 +139,22 @@ const SERVES = {
   tri: { toss: 1.35, y: 3.15, hit: 8.75, foot: 9.25 },
 };
 
+// How each man serves, by his role: what he does with the ball before it (bounces it so many times, then holds it in both hands or out in front of him on
+// one), how long he takes to swing it down to his hip, how much higher he throws it, and how far he stands turned from the net. No two alike.
+const HABIT = {
+  S1: { bounces: 2, then: 'arm', wind: 0.34, high: 0.94, turned: 0.35 }, OH1: { bounces: 4, then: 'two', wind: 0.42, high: 1.04, turned: 0.1 }, MB1: { bounces: 1, then: 'arm', wind: 0.3, high: 0.92, turned: 0.5 },
+  OPP1: { bounces: 5, then: 'two', wind: 0.52, high: 1.1, turned: -0.15 }, OH2: { bounces: 3, then: 'arm', wind: 0.44, high: 1, turned: 0.25 }, MB2: { bounces: 0, then: 'two', wind: 0.38, high: 0.96, turned: 0.4 }, L1: { bounces: 1, then: 'two', wind: 0.32, high: 0.95, turned: 0.2 },
+};
+export const habitOf = (p) => HABIT[p.role + p.n] ?? HABIT.S1;
+const BOUNCE = 0.62; // seconds each
+// Where he is in it: 'bounce', 'two', 'arm', and once he has begun the serve 'wind'. `u` goes from 0 to 1 in the last one.
+export function ritual(g) {
+  const h = habitOf(serverOf(g));
+  if (g.toss) return g.time < g.toss.t0 + g.toss.wind ? { phase: 'wind', u: (g.time - g.toss.t0) / g.toss.wind } : { phase: 'toss' };
+  const t = (g.time - (g.settled ?? g.time)) % (h.bounces * BOUNCE + 2.6);
+  return t < h.bounces * BOUNCE ? { phase: 'bounce', t } : { phase: h.then, t: t - h.bounces * BOUNCE };
+}
+const benchSpot = (g, p) => [BENCH[0] * p.dir * (g.left ? -1 : 1), BENCH[1]]; // both benches are on one side, the left one once they have changed ends
 function startServe(g, cut) { // with `cut` everybody is already in his place, as after a cut on television
   // The team that wins the serve back moves round one place, so everyone serves, sets and hits in turn.
   if (g.lastServer !== undefined && g.lastServer !== g.server) {
@@ -151,6 +167,7 @@ function startServe(g, cut) { // with `cut` everybody is already in his place, a
   g.timer = 1.3;
   g.plan = g.block = g.toss = g.held = g.bomb = null;
   g.float = 0;
+  g.ball.g = G;
   g.help = false;
   g.live = false; // nobody has touched it since the serve
   g.serveX = SERVE_SPOT[0];
@@ -166,14 +183,21 @@ function startServe(g, cut) { // with `cut` everybody is already in his place, a
   g.early = 0;
   g.earlyBehind = false;
   g.whistle = null; // when the referee let him serve
+  g.settled = null; // and since when he stands there with the ball
   if (!cut) return;
   g.events.push({ type: 'cut' });
   for (const p of g.people) {
-    const [x, z] = p === serverOf(g) ? [g.serveX, SERVE_SPOT[1]] : p.bench ? BENCH : formation(g, p);
+    const [x, z] = p === serverOf(g) ? [g.serveX, SERVE_SPOT[1]] : p.bench ? benchSpot(g, p) : formation(g, p);
     Object.assign(p, { x: x * (p === serverOf(g) ? 1 : p.dir), z: z * p.dir, vx: 0, vz: 0 });
   }
 }
 
+// After the toss: this team serves first, and the other one the set after.
+export function serveFirst(g, team) {
+  g.server = g.first = team;
+  g.lastServer = undefined; // nobody rotates for it
+  startServe(g, true);
+}
 export const canServe = (g) => g.whistle !== null && g.time > g.whistle + 0.1;
 export const serveReady = g => Math.abs(serverOf(g).z) > SERVE_SPOT[1] - 0.1;
 
@@ -224,22 +248,23 @@ function serving(g, dt, inp) {
     }
   }
   for (const p of g.people) {
-    const at = p === s ? [g.serveX, SERVE_SPOT[1]] : p.bench ? [BENCH[0] * p.dir, BENCH[1]] : formation(g, p);
+    const at = p === s ? [g.serveX, SERVE_SPOT[1]] : p.bench ? benchSpot(g, p) : formation(g, p);
     if (p.air) {
       p.vy -= G * dt;
       p.y = Math.max(0, p.y + p.vy * dt);
       p.z += p.vz * dt;
     } else if (p === s && g.toss) { // throw, then walk or run in to meet it
-      const { foot } = SERVES[g.toss.button], end = g.toss.at - (g.toss.button === 'tri' ? PLANT : 0.12), start = g.toss.t0 + 0.18;
+      const { foot } = SERVES[g.toss.button], end = g.toss.at - (g.toss.button === 'tri' ? PLANT : 0.12), start = g.toss.t0 + g.toss.wind + 0.12;
       const u = clamp01((g.time - start) / (end - start)) ** (g.toss.button === 'tri' ? 1.7 : 1.2);
       moveTo(p, p.x, (g.toss.z0 + (foot - g.toss.z0) * u) * p.dir, dt, RUN_SPEED);
     } else steer(p, at[0] * p.dir, at[1] * p.dir, dt, p === s || g.timer > 0 ? 4 : 3);
   }
   g.timer -= dt;
   if (!g.toss) {
-    // He bounces the ball while he makes up his mind.
-    const bounce = there ? Math.abs(Math.cos(g.time * 4.2)) : 1;
-    Object.assign(b, { x: s.x - 0.18 * s.dir, y: BALL_R + 0.95 * bounce, z: s.z - 0.38 * s.dir, vx: 0, vy: 0, vz: 0 });
+    if (there) g.settled ??= g.time;
+    const { phase, t } = ritual(g), hand = there && phase !== 'bounce', bounce = there ? Math.abs(Math.cos((t / BOUNCE) * Math.PI)) : 1;
+    const to = hand ? (phase === 'arm' ? [-0.12, s.height * 0.76, 0.62] : [0, s.height * 0.6, 0.33]) : [-0.18, BALL_R + 0.95 * bounce, 0.38]; // out on one hand, in both, or on the floor
+    Object.assign(b, { x: s.x + to[0] * s.dir, y: hand ? b.y + (to[1] - b.y) * Math.min(1, dt * 12) : to[1], z: s.z - to[2] * s.dir, vx: 0, vy: 0, vz: 0 });
     if (!there) { // carried in front of him as he walks there
       const v = Math.hypot(s.vx, s.vz);
       if (v > 0.5) Object.assign(b, { x: s.x + s.vx / v * 0.38, z: s.z + s.vz / v * 0.38 });
@@ -258,19 +283,29 @@ function serving(g, dt, inp) {
       zone = g.serveType || e > 0.25 ? 'green' : e < 0.07 ? 'red' : 'yellow';
     }
     if (button) {
-      const { toss, y, hit } = SERVES[button];
-      g.toss = { button, t0: g.time, z0: Math.abs(s.z), at: g.time + toss, zone, stick: { x: 0, y: 0 }, aim: human ? { x: 0, y: 0 } : { x: (g.rnd() * 2 - 1) * 0.9, y: g.rnd() * 1.6 - 0.8 } };
+      const { wind, high } = habitOf(s), toss = SERVES[button].toss * (button === 'tri' ? high : 1);
+      g.toss = { button, t0: g.time, wind, from: { x: b.x, y: b.y }, z0: Math.abs(s.z), at: g.time + wind + toss, zone, stick: { x: 0, y: 0 }, aim: human ? { x: 0, y: 0 } : { x: (g.rnd() * 2 - 1) * 0.9, y: g.rnd() * 1.6 - 0.8 } };
       if (human) g.toss.holdAt = g.time;
-      b.x = s.x;
-      b.y = 1.45;
-      b.vy = (y - b.y + 0.5 * G * toss * toss) / toss;
-      b.vz = (hit * s.dir - b.z) / toss;
     }
     return;
   }
   const t = g.toss, now = g.time - t.at;
   if (human) releaseServe(g, t, inp);
-  b.vy -= G * dt;
+  const wound = g.time - t.t0 - t.wind;
+  if (wound < 0) { // picked up if it was on the floor, down to his hip, and up again
+    const u = 1 + wound / t.wind, dip = Math.sin(Math.min(1, u * 1.15) * Math.PI);
+    Object.assign(b, { x: t.from.x + (s.x - 0.2 * s.dir * dip - t.from.x) * Math.min(1, u * 2), y: t.from.y + (1.08 - t.from.y) * Math.min(1, u * 3) + 0.42 * u * u - 0.5 * dip * Math.min(1, u * 2), z: s.z - (0.38 - 0.3 * dip) * s.dir });
+    return;
+  }
+  if (!t.up) { // and out of his hand
+    const { y, hit } = SERVES[t.button], T = t.at - g.time;
+    t.up = true;
+    b.vy = (y - b.y + 0.5 * G * T * T) / T;
+    b.vz = (hit * s.dir - b.z) / T;
+    b.vx = (s.x - b.x) / T;
+  }
+  b.x += b.vx * dt;
+  b.vy -= b.g * dt;
   b.y += b.vy * dt;
   b.z += b.vz * dt;
   if (t.button === 'tri' && !s.air && now >= -JUMP_LEAD && now < 0) {
@@ -284,10 +319,10 @@ function serving(g, dt, inp) {
   }
 }
 
-const STEEP = 1, RISK = 1.4; // how much wider the head gets, each side, at full power
-const STING = { x: 0.65, sq: 0.8, tri: 0.95 };
+const STEEP = 1, RISK = 0.95; // how much wider the head gets, each side, at full power
+const STING = { x: 0, sq: 0.45, tri: 0.12 }; // what is hard to read about it, over its pace: the float swerves, the others do not
 export const isOut = (p) => Math.abs(p.x) > HALF_W + BALL_R || Math.abs(p.z) > HALF_L + BALL_R; // touching the line is in
-export const serveTarget = (aim) => ({ x: aim.x * 3.7, z: -(6.3 + aim.y * 2) });
+export const serveTarget = (aim) => ({ x: aim.x * 3.7, z: -(6.3 + aim.y * (aim.y < 0 ? 2.6 : 1.5)) }); // short falls in front of their front row
 // Your serve lands somewhere in the head of the arrow, a triangle with its centre on the target: half its width, and its
 // length. It grows with the power, so near a line the hard serve is a gamble and the soft one is not.
 export const serveHead = (power) => { const w = 0.35 + RISK * power ** 2; return [w, 1.2 + 1.4 * (w - 0.35)]; };
@@ -309,20 +344,21 @@ function drift(g, from, to, [w, l]) {
 function hitServe(g, s, toss) {
   const { button, zone, aim } = toss;
   const b = g.ball, d = s.dir, yours = toss.released !== undefined, aimed = serveTarget(aim), to = yours ? drift(g, serveFrom(g), aimed, serveHead(toss.released)) : aimed;
-  // A full charge near a line makes the serve harder to receive.
-  g.sting = yours && zone === 'green' ? STING[button] * (0.35 + 0.65 * Math.min(1, Math.max(Math.abs(aim.x), Math.abs(aim.y)))) : 0;
-  const strength = toss.released ?? 1;
-  g.sting *= strength;
+  // The computer hits it anywhere between half and full power.
+  const strength = toss.released ?? 0.5 + 0.5 * g.rnd();
+  g.sting = zone === 'green' ? STING[button] * strength : 0;
   let tx = to.x * d, tz = to.z * d;
   if (zone === 'red') { // into the net
     const T = Math.abs(b.z) / 13;
+    b.g = G;
     b.vx = (tx * 0.5 - b.x) / T;
     b.vz = -b.z / T;
     b.vy = (1.7 - b.y + 0.5 * G * T * T) / T;
   } else {
     if (zone === 'yellow') { tx *= 0.4; launchArc(b, tx, BALL_R, tz, 5.2); }
-    else if (button === 'tri') drive(b, tx, tz, 8 + 12 * strength);
-    else launchArc(b, tx, BALL_R, tz, (button === 'sq' ? 3.65 : 4.4) + (1 - strength) * 2);
+    else if (button === 'tri') drive(b, tx, tz, 13 + 16 * strength, 1.1 * strength);
+    else if (button === 'sq' && Math.abs(tz) > 5) drive(b, tx, tz, 11 + 8 * strength); // flat, without spin
+    else launchArc(b, tx, BALL_R, tz, Math.max(4.4 + (1 - strength) * 1.6, Math.abs(tz) < 5 ? 4.9 : 0)); // a short one has to come down steeply behind the net
   }
   g.float = 0;
   if (button === 'sq' && zone === 'green') { // it leaves beside its target and swerves onto it as it crosses the net
@@ -338,29 +374,32 @@ function hitServe(g, s, toss) {
 }
 
 // Hit the ball at a spot on the floor as fast as `v`, taking pace off until it clears the net.
-function drive(b, tx, tz, v) {
+// Topspin pulls it down harder than its weight: `spin` 1 is twice as hard. That is what lets a jump serve be fast and still land in, and a wrist cut a short angle.
+function drive(b, tx, tz, v, spin = 0) {
+  b.g = G * (1 + spin);
   const h = Math.hypot(tx - b.x, tz - b.z);
   for (;;) {
     const T = h / v;
     b.vx = (tx - b.x) / T;
     b.vz = (tz - b.z) / T;
-    b.vy = (BALL_R - b.y + 0.5 * G * T * T) / T;
+    b.vy = (BALL_R - b.y + 0.5 * b.g * T * T) / T;
     const tn = -b.z / b.vz;
-    if (b.y + b.vy * tn - 0.5 * G * tn * tn > NET_H + BALL_R + 0.09 || v <= 7) return;
+    if (b.y + b.vy * tn - 0.5 * b.g * tn * tn > NET_H + BALL_R + 0.09 || v <= 7) return;
     v *= 0.95;
   }
 }
 
 // Time until the ball comes down through height y, or null if it never does.
 function timeToHeight(b, y) {
-  const disc = b.vy * b.vy - 2 * G * (y - b.y);
+  const disc = b.vy * b.vy - 2 * b.g * (y - b.y);
   if (disc < 0) return null;
-  const t = (b.vy + Math.sqrt(disc)) / G;
+  const t = (b.vy + Math.sqrt(disc)) / b.g;
   return t > 0 ? t : null;
 }
 
 // Send the ball on an arc that peaks at `apex` and comes down through (tx, ty, tz).
 export function launchArc(b, tx, ty, tz, apex) {
+  b.g = G;
   apex = Math.max(apex, b.y + 0.3, ty + 0.3);
   b.vy = Math.sqrt(2 * G * (apex - b.y));
   const T = b.vy / G + Math.sqrt((2 * (apex - ty)) / G);
@@ -378,7 +417,7 @@ export function assign(g, strike = false) {
   let team = b.z > 0 ? 0 : 1, netAt = Infinity;
   const tn = b.vz ? -b.z / b.vz : -1;
   if (tn > 0 && tn < tl) {
-    const yn = b.y + b.vy * tn - 0.5 * G * tn * tn;
+    const yn = b.y + b.vy * tn - 0.5 * b.g * tn * tn;
     if (yn < NET_H + BALL_R && Math.abs(b.x + b.vx * tn) < HALF_W) netAt = tn; // heading into the net
     else if (g.hitter?.team === team && g.lastTeam === team && g.touches === 2 && (timeToHeight(b, HIT_Y) ?? tn) < tn - 0.03) netAt = tn; // a tight set: his hitter has it before it drifts over
     else team = 1 - team;
@@ -386,7 +425,7 @@ export function assign(g, strike = false) {
   const n = team === g.lastTeam ? g.touches : 0;
   if (n >= 3) return;
 
-  const apex = b.y + (b.vy > 0 ? (b.vy * b.vy) / (2 * G) : 0);
+  const apex = b.y + (b.vy > 0 ? (b.vy * b.vy) / (2 * b.g) : 0);
   let kind = 'pass', y = BUMP_Y;
   // After a perfect pass the setter goes up for it.
   const up = n === 1 && g.good && setterOf(g, team) !== g.lastPlayer;
@@ -417,7 +456,7 @@ export function assign(g, strike = false) {
   const time = clamp01((t - 0.35) / 0.6), far = Math.hypot(b.x - x, b.z - z) || 1;
   const inFront = (p) => { // he stands in its way, low enough for him to touch
     const u = ((p.x - x) * (b.x - x) + (p.z - z) * (b.z - z)) / far, off = Math.abs((p.x - x) * (b.z - z) - (p.z - z) * (b.x - x)) / far, s = t * (1 - u / far);
-    return u > 0.2 && u < 2.2 && off < 0.6 && !p.air && b.y + b.vy * s - 0.5 * G * s * s < 2.1;
+    return u > 0.2 && u < 2.2 && off < 0.6 && !p.air && b.y + b.vy * s - 0.5 * b.g * s * s < 2.1;
   };
   const cost = (p) => dist(p) + (kind === 'pass' ? ({ S: 3.5, MB: 2, OPP: 1.2 }[p.role] ?? 0) * time - (time < 0.5 && inFront(p) ? 1.5 : 0) : 0) + (p.dive || landing(p) ? 3 : 0);
   const pref = kind === 'set' ? setterOf(g, team) : kind === 'attack' ? g.hitter : null;
@@ -559,6 +598,21 @@ function startBlock(p) {
 export const OPEN = 0.1; // from here on no hands can reach it
 const TOUCHED = BLOCK_W * (1 - GRAZE) / 0.6; // further out it is fingertips, as in tryBlock()
 export const openLane = (g, team, x) => clamp01((Math.min(...g.players.filter((q) => q.team === team && q.idx < 3 && q.air && q.y > 0.3).map((q) => Math.abs(x - q.x - q.hands * HANDS)), 9) - TOUCHED) / 0.6);
+// Off the hands: a cut on time that finds the outer part of a block goes off it and out, and the point is the hitter's. A blocker who turns that hand in (the
+// stick towards the court) meets it with the middle of his hands, which is what keeps it in, and soft hands always do.
+const TOOL = 0.42;
+function offHands(g, p, from) {
+  const b = g.ball, side = Math.sign(b.x - p.x - p.hands * HANDS) || 1, wide = Math.sign(b.x) || side, out = side === wide || Math.abs(b.x) > 2.6;
+  b.z = from * 0.15; // back on the hitter's side, or along the net and over the line
+  const tx = out ? wide * (HALF_W + 1.6 + g.rnd() * 1.8) : b.x + side * (1 + g.rnd() * 1.5), tz = out ? -from * (g.rnd() * 5 - 1.5) : -from * (3 + g.rnd() * 3);
+  if (tz * from < 0) b.z = -from * 0.15;
+  launchArc(b, tx, BALL_R, tz, 3.1 + g.rnd() * 0.8);
+  const team = p.team;
+  Object.assign(g, { cut: null, bomb: null, pure: false, slam: 0, lastTeam: team, lastPlayer: null, touches: 0, react: TEMPO.x.react });
+  g.events.push({ type: 'block', team, idx: p.idx, q: 0, how: 'tool', hard: 0, soft: false, stuff: false, tool: out });
+  assign(g);
+  return true;
+}
 function tryBlock(g, from) {
   const b = g.ball, team = from > 0 ? 1 : 0;
   for (const p of g.players.slice(team * 6, team * 6 + 3)) {
@@ -566,6 +620,7 @@ function tryBlock(g, from) {
     const dx = Math.abs(b.x - p.x - p.hands * HANDS), width = (yours ? YOUR_BLOCK_W : BLOCK_W) * (over ? 0.9 : soft ? 1.25 : 1);
     if (!p.air || !p.blocking || Math.abs(p.z) > 1 || dx > width || b.y > p.y + p.reach + BLOCK_UP) continue;
     const q = (1 - 0.6 * dx / width) * clamp01(p.y / 0.55) * (0.7 + 0.3 * p.blockLoad);
+    if (g.cut?.clean && !soft && dx > TOOL * width) return offHands(g, p, from);
     if (q < (soft ? GRAZE * 0.7 : g.pure ? CLEAN : GRAZE)) continue; // fingertips change nothing, and against a hit right on time it takes both hands
     // A hard block is power meeting good timing. Without the power the ball only pops up, or is pressed down gently.
     const their = SPIKE[1 - team], power = clamp01((Math.hypot(b.vx, b.vy, b.vz) - their.base - 0.3 * their.gain) / (0.7 * their.gain));
@@ -573,6 +628,8 @@ function tryBlock(g, from) {
     const how = over ? (top ? 'down' : 'gap') : !soft && power > POWER && q > (yours ? YOUR_STUFF : STUFF) ? 'back' : 'up';
     p.blocking = false;
     g.bomb = null;
+    g.ball.g = G;
+    g.cut = null;
     g.lastTeam = team; // a block is not one of the three touches
     g.lastPlayer = null;
     g.touches = 0;
@@ -689,6 +746,10 @@ function spot(g, p) {
       if (g.help && (p.idx === 1 || g.control === 1)) return [blockPlace(g, p), BLOCK_Z]; // called early, he goes early, and their middle is free
       if (plan.kind === 'attack') return [x * 0.75 + to * 0.6, 2.7]; // not in your block: he covers the tip behind it
     }
+    if (p.idx < 3 && plan.kind === 'attack' && !g.block?.men.some((m) => m.p === p)) { // not in the block: he drops to the three metre line for the sharp angle and the tip, never twice on the same spot
+      const u = clamp01((1.1 - plan.at + g.time) / 0.7), [mx, mz] = plan.cover ??= [(g.rnd() - 0.5) * 1.3, (g.rnd() - 0.5) * 1.1];
+      return [x * (1 - 0.25 * u) + mx * u + to * 0.9 * (1 - u), 1 + (2.75 + mz) * u];
+    }
     if (p.idx < 3) return [x + to * 0.9, plan.kind === 'pass' ? 1.7 : 1.0];
     if (!(plan.jump && p.idx === 4)) return [x + to * 0.8, z + (plan.kind === 'attack' ? 0.35 : 0)];
   }
@@ -750,6 +811,10 @@ export function shotTarget(g, p, kind, aim) {
   if (kind === 'second') return { x: aim.x * 7 * d, z: -5.6 * d };
   if (kind === 'tip' || kind === 'dump') return { x: aim.x * 4 * d, z: -(3 + aim.y) * d };
   if (aim.spot) return aim.spot; // the computer hits where its arrow showed
+  if (kind === 'placed') { // over the wrist: short and to the side, whatever the set, and with the stick forward deep behind the block
+    const tight = Math.max(1.9, Math.min(4.6, 1.7 + 1.6 * (Math.abs(g.plan?.player === p ? g.plan.z : p.z) - 0.5)));
+    return { x: aim.x * 4.25 * d, z: -(tight + 1 + aim.y * (aim.y < 0 ? 1 : 4)) * d, near: tight - 0.5 };
+  }
   // The closer to the net he meets the ball, the shorter it can come down: tight is a steep angle, from the back row only deep.
   const off = Math.abs(g.plan?.player === p ? g.plan.z : p.z), short = Math.max(2, Math.min(5.9, 2 + 3 * (off - 0.5))), mid = 6 + 1.2 * clamp01((off - 1.4) / 0.9);
   return { x: aim.x * 4 * d, z: -(mid + aim.y * (aim.y < 0 ? mid - short : 8.5 - mid)) * d, near: short - 0.4 };
@@ -923,6 +988,8 @@ function touch(g, p, kind, q, { aim, why, button, zone, power, charge }) {
   g.sting = 0;
   g.slam = 0;
   g.live = true;
+  g.ball.g = G;
+  g.cut = null;
   let open = 0; // how clear the lane is for a hit: with nobody's hands to think of he swings through it
   g.pure = kind === 'spike' && charge === 1; // yours, pressed right on time
   const b = g.ball, dir = p.dir;
@@ -993,8 +1060,9 @@ function touch(g, p, kind, q, { aim, why, button, zone, power, charge }) {
       Object.assign(b, { vx: (tx - b.x) * 0.25 / T, vz: -b.z / T, vy: (NET_H - 0.25 - b.y + 0.5 * G * T * T) / T });
     } else {
       open = openLane(g, 1 - p.team, crosses({ x: b.x, z: b.z }, { x: tx, z: tz }));
+      if (kind === 'placed') g.cut = { team: p.team, clean: charge === 1 || (charge === null && zone === 'green') };
       drive(b, tx, tz, (0.9 + 0.14 * open) * (SPIKE[p.team].base + SPIKE[p.team].gain * q) * (0.35 + 0.65 * power) * (p.star ? 1.1 : 1)
-        * (kind === 'placed' ? 0.62 : zone === 'yellow' ? 0.75 : 1));
+        * (kind === 'placed' ? 0.7 : zone === 'yellow' ? 0.75 : 1), kind === 'placed' ? 0.9 : 0);
     }
   }
   const speed = Math.hypot(b.vx, b.vy, b.vz), free = kind === 'spike' && open > OPEN; // a lane to swing through
@@ -1303,7 +1371,7 @@ function inTheFace(g, dt) {
 
 function moveBall(g, dt) {
   const b = g.ball, pz = b.z;
-  b.vy -= G * dt;
+  b.vy -= b.g * dt;
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   b.z += b.vz * dt;
@@ -1324,6 +1392,7 @@ function moveBall(g, dt) {
   }
   if (b.y <= BALL_R) {
     b.y = BALL_R;
+    b.g = G; // the floor takes the spin off
     if (g.state === 'rally') {
       const side = b.z > 0 ? 0 : 1;
       const inside = !isOut(b);
@@ -1422,7 +1491,7 @@ function nextPoint(g) {
       return;
     }
     g.score = [0, 0];
-    g.server = g.lastServer = (g.sets[0] + g.sets[1]) % 2;
+    g.server = g.lastServer = (g.first + g.sets[0] + g.sets[1]) % 2;
   }
   startServe(g, true);
 }

@@ -1,7 +1,8 @@
 // Everything heard: the hall, the crowd, the ball, the whistle. Recordings are in assets/sounds/, their origin in assets/sounds/CREDITS.md.
 import { setTarget, winsSet } from './sim.js';
+import { LYRICS } from './lyrics.js';
 
-const FILES = ['murmur', 'clap-1', 'clap-2', 'roar-1', 'roar-2', 'ooh', 'whistle', 'hit-1', 'hit-2', 'yell-1', 'yell-2', 'yell-3', 'menu', 'horn', 'bell-1', 'bell-2', 'pot-1', 'pot-2', 'pot-3'];
+const FILES = ['murmur', 'clap-1', 'clap-2', 'roar-1', 'roar-2', 'ooh', 'whistle', 'hit-1', 'hit-2', 'yell-1', 'yell-2', 'yell-3', 'menu', 'horn', 'bell-1', 'bell-2', 'pot-1', 'pot-2', 'pot-3', 'anthem-fr', 'anthem-pr'];
 const LONG_RALLY = 6; // times the ball has gone over
 
 // Marks the points worth going wild for, about one in four: an ace, a stuff block, a long rally, the end of a set. And in `bad`,
@@ -71,6 +72,37 @@ export function music(on) {
   tune?.source.stop(audio.currentTime + 2);
   tune = null;
 }
+// An anthem before the match, or silence without a name. It fades when he skips it.
+let hymn = null;
+// What the mouth of a singer does `now` seconds into the song: the vowel of the syllable, and how open. m, b and p start with the lips together.
+export function voice(name, t) {
+  const now = hymn ? audio.currentTime - hymn.at : t, words = LYRICS[name] ?? [], n = words.findLastIndex(([at]) => at <= now + 0.05);
+  if (n < 0) return { vowel: 'aa', open: 0, long: false };
+  const [from, word] = words[n], to = words[n + 1]?.[0] ?? from + 1.6, since = now - from, last = Math.min(to - from, 1.5), left = last - since;
+  const vowel = /oi|a|an|en/.test(word) && !/on|ou|au/.test(word) ? 'aa' : /o|u/.test(word) ? 'oo' : 'ee', shut = /^[mbp]/i.test(word) ? 0.07 : 0;
+  return { vowel, open: left <= 0 ? 0 : Math.min(1, Math.max(0, (since + 0.05 - shut) / 0.08)) * Math.min(1, 0.2 + Math.max(0, left) / 0.14) * (last > 0.45 ? 1 : 0.75), long: last > 0.9 && since > 0.35 };
+}
+// Fetches the anthem of a country. False when it cannot be had. Only the last one is kept, since each takes up to 30 MB once decoded.
+export const known = (name) => !!sounds[name];
+let latest = null; // a slow one that lands after it is not kept
+export async function learn(url) {
+  if (!audio) return false;
+  latest = url;
+  try { sounds[url] ??= await audio.decodeAudioData(await (await fetch(url)).arrayBuffer()); } catch (err) { console.warn('anthem', err); }
+  for (const name in sounds) if (name.startsWith('https') && name !== latest) delete sounds[name];
+  return known(url);
+}
+export function anthem(name) {
+  hymn?.gain.gain.setTargetAtTime(0, audio.currentTime, 0.15);
+  hymn?.source.stop(audio.currentTime + 1);
+  hymn = null;
+  if (!name || !sounds[name]) return;
+  const source = new AudioBufferSourceNode(audio, { buffer: sounds[name] }), gain = new GainNode(audio, { gain: 0.9 });
+  source.connect(gain).connect(out);
+  source.start();
+  hymn = { source, gain, at: audio.currentTime };
+}
+export const applause = () => { play('clap-1', 0.7, { pan: -0.5 }); play('clap-2', 0.7, { pan: 0.5, wait: 0.1 }); };
 if (globalThis.addEventListener) for (const type of ['pointerdown', 'keydown']) addEventListener(type, wake);
 
 function play(name, vol, { rate = 1, pan = 0, wait = 0, secs = 0, buffer = sounds[name] } = {}) { // with `secs` it is cut short

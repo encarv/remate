@@ -16,7 +16,7 @@ Free in your browser, with a controller or a keyboard. On a phone you can watch 
 [![Latest version](https://img.shields.io/github/v/release/encarv/remate?label=version&color=0a1630)](https://github.com/encarv/remate/releases)
 [![Last commit](https://img.shields.io/github/last-commit/encarv/remate?color=0a1630)](https://github.com/encarv/remate/commits/main)
 [![Made with Three.js](https://img.shields.io/badge/made_with-Three.js-0a1630)](https://threejs.org)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-0a1630)](LICENSE)
+[![AGPL-3.0 licence](https://img.shields.io/badge/licence-AGPL--3.0-0a1630)](LICENSE)
 
 [Controller](#grab-a-controller) • [Keyboard](#or-play-on-the-keyboard) • [Tips](#while-you-are-there) • [Coming next](#coming-next) • [Run it](#run-it) • [Licence](#licence-and-credits)
 
@@ -36,15 +36,23 @@ This is what you see as you play.
 
 ## Grab a controller
 
-![What each button of a controller does](docs/controller.svg)
+![The basics on a controller](docs/controller.svg)
 
-A spike is one press, as the arrow on the floor turns green: on time it is hard, early or late it is soft. As the setter waits for the ball, L1 and R1 together send your centre up for a quick one, R1 the player behind the setter, L1 the one in between. R2 is the piston: the centre jumps, and the player on 2 attacks from right behind him, like a pipe but from the front row. Wait for the referee's whistle to serve. A serve is held, and let go on red. Hold it too long and you lose the serve. On defence L1 and R1 pick your blocker, once more brings the middle to help, and both together is a triple block. They jump when you do.
+Hit when the arrow on the floor turns green.
 
 ## Or play on the keyboard
 
-![What each key does](docs/keyboard.svg)
+![The basics on a keyboard](docs/keyboard.svg)
 
 The game shows you the keys as soon as you touch one. It reads where a key sits, so on a French keyboard you run with ZQSD.
+
+## Learn the plays
+
+Quick sets, fakes and the triple block are in [How to play](docs/how-to-play/), with a picture of each. The game has them too, under Tutorial.
+
+## Claim your flag
+
+Pick your country on the home screen and the team puts on its colours. You play as that country, with its anthem before the match, and you get a card to share.
 
 ## While you are there
 
@@ -55,9 +63,6 @@ The game shows you the keys as soon as you touch one. It reads where a key sits,
 
 ## Coming next
 
-- Both teams sing their anthem, and a coin toss decides the serve and the side.
-- A tutorial takes you through the advanced plays one at a time.
-- New serves, with topspin and a short one that drops in front of the receivers.
 - Cameras that come closer to the play.
 - A faster quick set in the middle, with the setter and the hitter in the air together.
 
@@ -75,6 +80,6 @@ Then open http://127.0.0.1:8765/. Add `?auto` to the address to watch the comput
 
 ## Licence and credits
 
-The code is under the [MIT licence](LICENSE), so you can use it, change it and share it if you keep the notice.
+Copyright (C) 2026 [encarv](https://github.com/encarv). The code is under the [AGPL-3.0 licence](LICENSE). You can use it, change it and share it. If you publish your own version, online included, you share its code under the same licence. The Remate name and logo are not part of it, so give your version its own. Version 0.1 came out under MIT and stays so.
 
-[Three.js](https://threejs.org) draws it (MIT licence). The bodies and clothes are from [MakeHuman](https://static.makehumancommunity.org/) and the sounds are [listed here](assets/sounds/CREDITS.md), all CC0. Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+[Three.js](https://threejs.org) draws it (MIT licence). The bodies and clothes are from [MakeHuman](https://static.makehumancommunity.org/). The players' heads are from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), modified ([MIT licence](ROCKETBOX-LICENSE)). The sounds are [listed here](assets/sounds/CREDITS.md), nearly all CC0 or public domain. The flags are [flag-icons](https://github.com/lipis/flag-icons) (MIT licence). Some of the movement data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
