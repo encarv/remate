@@ -20,7 +20,9 @@ Free in your browser, with a controller or a keyboard. On a phone you can watch 
 
 [Controller](#grab-a-controller) • [Keyboard](#or-play-on-the-keyboard) • [Tips](#while-you-are-there) • [Coming next](#coming-next) • [Run it](#run-it) • [Licence](#licence-and-credits)
 
-<img src="docs/rally.webp" alt="A rally: a dig, a set, a spike in slow motion from behind the hitter, and the team hugs" width="100%">
+<img src="docs/rally.webp" alt="The centre jumps as a fake and three blockers go up with him, then the player on 2 comes from behind and smashes over them, in slow motion, and the team hugs" width="100%">
+
+<sub>Filmed in the game from TV angles. The triple block is staged for the clip.</sub>
 
 </div>
 

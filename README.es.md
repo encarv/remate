@@ -20,7 +20,9 @@ Gratis en tu navegador, con control o con teclado. En el teléfono puedes ver un
 
 [Control](#juega-con-un-control) • [Teclado](#o-con-el-teclado) • [Trucos](#ya-que-estás-aquí) • [Lo que viene](#lo-que-viene) • [Instalarlo](#para-correrlo-en-tu-computadora) • [Licencia](#licencia-y-créditos)
 
-<img src="docs/rally.webp" alt="Un punto: una defensa, un pase, un remate en cámara lenta desde atrás del atacante y el abrazo del equipo" width="100%">
+<img src="docs/rally.webp" alt="El central salta de señuelo y tres bloqueadores suben con él, luego el jugador en 2 llega por detrás y remata por encima de todos, en cámara lenta, y el equipo se abraza" width="100%">
+
+<sub>Filmado en el juego con cámaras de televisión. El triple bloqueo está preparado para el video.</sub>
 
 </div>
 

@@ -20,7 +20,9 @@ Gratuit dans votre navigateur, à la manette ou au clavier. Sur téléphone, on 
 
 [Manette](#prenez-une-manette) • [Clavier](#ou-jouez-au-clavier) • [Astuces](#pendant-que-vous-y-êtes) • [La suite](#la-suite) • [Installer](#le-lancer-sur-votre-ordinateur) • [Licence](#licence-et-crédits)
 
-<img src="docs/rally.webp" alt="Un point : une défense, une passe, un smash au ralenti vu de derrière l'attaquant, puis l'équipe qui s'enlace" width="100%">
+<img src="docs/rally.webp" alt="Le central saute en leurre et trois contreurs montent avec lui, puis le joueur en poste 2 arrive derrière et smashe par-dessus, au ralenti, et l'équipe s'enlace" width="100%">
+
+<sub>Filmé dans le jeu avec des caméras de télévision. Le contre à trois est mis en scène pour la vidéo.</sub>
 
 </div>
 
