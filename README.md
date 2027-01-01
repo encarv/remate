@@ -1,10 +1,23 @@
-**[Play now](https://encarv.com/remate/)** in your browser, on a computer. On a phone you can watch a match.
+<div align="center">
 
-![Remate, 6v6 indoor volleyball: a hitter meets the ball above the net in front of a full hall](docs/cover.jpg)
+<a href="https://encarv.com/remate/"><img src="docs/cover.jpg" alt="Remate, 6v6 indoor volleyball: a hitter meets the ball above the net in front of a full hall" width="100%"></a>
 
 # Remate Volleyball
 
-A 6v6 indoor volleyball game that runs in the browser. *Remate* is Spanish for a spike. You play a full match against the computer, with serves, rallies, rotation, a libero and sets to 25.
+A 6v6 indoor volleyball game that runs in the browser. *Remate* is Spanish for a spike.<br>
+You play a full match against the computer, with serves, rallies, rotation, a libero and sets to 25.
+
+[![Play now at encarv.com/remate](https://img.shields.io/badge/play_now-encarv.com%2Fremate-e8590c)](https://encarv.com/remate/)
+[![Play with a controller or a keyboard](https://img.shields.io/badge/play_with-controller_or_keyboard-2563eb)](#grab-a-controller)
+[![On a phone, watch a match](https://img.shields.io/badge/on_a_phone-watch_a_match-2563eb)](https://encarv.com/remate/)
+<br>
+[![Made with Three.js](https://img.shields.io/badge/made_with-Three.js-0a1630)](https://threejs.org)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-0a1630)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/encarv/remate?color=0a1630)](https://github.com/encarv/remate/commits/main)
+
+[Controller](#grab-a-controller) • [Keyboard](#or-play-on-the-keyboard) • [Tips](#while-you-are-there) • [Run it](#run-it) • [Licence](#licence-and-credits)
+
+</div>
 
 You run to where the ball will land, press early to get set, and point where it should go. A good pass lets your setter play anyone. A bad one leaves him two choices, and the other team knows it.
 
